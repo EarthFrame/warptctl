@@ -10,10 +10,12 @@ use crate::reader::{Error, PowerReader, PowerSample};
 use std::{fs, path::PathBuf};
 
 #[allow(dead_code)]
+#[derive(Clone)]
 pub struct TegraReader {
     rails: Vec<Rail>,
 }
 
+#[derive(Clone)]
 struct Rail {
     name: String,
     kind: String,

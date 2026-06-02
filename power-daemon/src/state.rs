@@ -141,6 +141,51 @@ impl DaemonState {
             },
         }
     }
+
+    pub fn to_prometheus(&self) -> String {
+        let mut out = String::new();
+
+        out.push_str("# HELP node_power_watts Current instantaneous power draw in watts\n");
+        out.push_str("# TYPE node_power_watts gauge\n");
+
+        out.push_str("# HELP node_energy_joules_total Cumulative energy consumed since reset in joules\n");
+        out.push_str("# TYPE node_energy_joules_total counter\n");
+
+        // Aggregate by kind
+        let mut kind_watts = HashMap::new();
+        for s in &self.last_samples {
+            *kind_watts.entry(s.kind.clone()).or_insert(0.0) += s.watts;
+        }
+
+        for (kind, watts) in kind_watts {
+            let joules = self.energy_joules.get(&kind).unwrap_or(&0.0);
+            out.push_str(&format!(
+                "node_power_watts{{hostname=\"{}\",kind=\"{}\"}} {}\n",
+                self.hostname, kind, watts
+            ));
+            out.push_str(&format!(
+                "node_energy_joules_total{{hostname=\"{}\",kind=\"{}\"}} {}\n",
+                self.hostname, kind, joules
+            ));
+        }
+
+        // Individual accelerators
+        for s in &self.last_samples {
+            if s.kind == "gpu" {
+                let joules = self.accel_energy_joules.get(&(s.id, s.model.clone())).unwrap_or(&0.0);
+                out.push_str(&format!(
+                    "node_power_watts{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
+                    self.hostname, s.id, s.model, s.watts
+                ));
+                out.push_str(&format!(
+                    "node_energy_joules_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
+                    self.hostname, s.id, s.model, joules
+                ));
+            }
+        }
+
+        out
+    }
 }
 
 /// Tracks per-reader health for the /metrics health field

@@ -5,16 +5,22 @@
 //! typical Linux workstation with an NVIDIA card.
 //!
 //! Platform support:
-//!   Linux x86/x64  → RAPL (Intel/AMD) + NVML (NVIDIA GPU)
-//!   Linux ARM       → Tegra (Jetson) + cpufreq (RPi) + NVML (Jetson GPU)
-//!   macOS           → powermetrics (Intel + Apple Silicon)
+//!   Linux x86/x64  → RAPL (Intel/AMD CPU) + NVML (NVIDIA GPU) + AMDGPU + Intel GPU
+//!   Linux ARM      → Tegra (Jetson) + cpufreq (RPi) + NVML (Jetson GPU)
+//!   macOS          → powermetrics (Intel + Apple Silicon)
+//!   Windows        → Windows power APIs + NVML (NVIDIA GPU)
 //!
 //! Configuration (env vars):
 //!   POWER_DAEMON_ADDR         bind address          (default: 127.0.0.1:8080)
 //!   POWER_DAEMON_INTERVAL_MS  sample interval ms    (default: 1000)
 //!   RUST_LOG                  log level             (default: info)
+//!   CPUFREQ_IDLE_WATTS        ARM idle power        (default: 1.0)
+//!   CPUFREQ_DYNAMIC_WATTS     ARM dynamic power     (default: 2.5)
+//!   INTEL_GPU_IDLE_WATTS      Intel iGPU idle       (default: 0.5)
+//!   INTEL_GPU_DYNAMIC_WATTS   Intel iGPU dynamic    (default: 15.0)
 
 mod cpufreq;
+mod error;
 mod handlers;
 mod nvml;
 mod powermetrics;
@@ -25,12 +31,25 @@ mod tegra;
 mod types;
 mod openapi;
 
+#[cfg(target_os = "linux")]
+mod amdgpu;
+#[cfg(target_os = "linux")]
+mod intelgpu;
+#[cfg(target_os = "windows")]
+mod windows;
+
 use axum::{routing::get, Router};
 use handlers::{AppState, SharedState};
 use reader::PowerReader;
 use state::{DaemonState, SourceStatus};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::RwLock;
+use tower_http::{
+    compression::CompressionLayer,
+    cors::CorsLayer,
+    timeout::TimeoutLayer,
+    trace::TraceLayer,
+};
 use types::SourceInfo;
 
 #[tokio::main]
@@ -80,12 +99,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     spawn_measurement_loop(shared.clone(), readers, interval_ms);
 
-    let app = Router::new()
-        .route("/health",  get(handlers::health))
+    let power_api = Router::new()
         .route("/metrics", get(handlers::get_metrics))
-        .route("/about",       get(handlers::get_about))
+        .route("/metrics/prometheus", get(handlers::get_prometheus_metrics))
+        .route("/about", get(handlers::get_about))
         .route("/openapi.json", get(openapi::openapi))
-        .route("/help",        get(openapi::help))
+        .route("/help", get(openapi::help));
+
+    let warpt_api = Router::new()
+        .route("/healthz", get(handlers::healthz))
+        .nest("/power", power_api);
+
+    let app = Router::new()
+        .nest("/public/v1/warpt", warpt_api)
+        .layer(TraceLayer::new_for_http())
+        .layer(TimeoutLayer::new(Duration::from_secs(30)))
+        .layer(CompressionLayer::new())
+        .layer(CorsLayer::permissive())
         .with_state(shared);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
@@ -149,6 +179,18 @@ fn build_readers() -> Vec<Box<dyn PowerReader>> {
     // ── NVIDIA GPUs (any platform, opt-in feature) ────────────────────────
     probe!("nvml", Ok::<_, reader::Error>(nvml::NvmlReader::new()));
 
+    // ── AMD GPUs (Linux only, sysfs interface) ─────────────────────────────
+    #[cfg(target_os = "linux")]
+    probe!("amdgpu", amdgpu::AmdgpuReader::new());
+
+    // ── Intel iGPUs (Linux only, frequency-based estimation) ────────────────
+    #[cfg(target_os = "linux")]
+    probe!("intelgpu", intelgpu::IntelGpuReader::new());
+
+    // ── Windows power monitoring ────────────────────────────────────────────
+    #[cfg(target_os = "windows")]
+    probe!("windows", windows::WindowsReader::new());
+
     // Startup inventory — logged at INFO so it's always visible
     tracing::info!("power source inventory:");
     for r in &active {
@@ -173,30 +215,36 @@ fn spawn_measurement_loop(
         loop {
             tokio::time::sleep(interval).await;
 
-            let mut all_samples = Vec::new();
-            let mut statuses    = Vec::new();
-
-            for reader in &readers {
-                match reader.read() {
-                    Ok(samples) => {
-                        tracing::debug!("{}: {} sample(s)", reader.name(), samples.len());
-                        all_samples.extend(samples);
-                        statuses.push(SourceStatus {
-                            name: reader.name().into(),
-                            ok: true,
-                            last_error: None,
-                        });
-                    }
-                    Err(e) => {
-                        tracing::warn!("{} read error: {}", reader.name(), e);
-                        statuses.push(SourceStatus {
-                            name: reader.name().into(),
-                            ok: false,
-                            last_error: Some(e.to_string()),
-                        });
+            // Perform all hardware reads in a blocking thread to avoid stalling the async runtime.
+            // This prevents "lag" in the HTTP API when hardware reads (like powermetrics) take time.
+            let readers_clone = readers.clone();
+            let (all_samples, statuses) = tokio::task::spawn_blocking(move || {
+                let mut s = Vec::new();
+                let mut st = Vec::new();
+                for reader in &readers_clone {
+                    match reader.read() {
+                        Ok(samples) => {
+                            s.extend(samples);
+                            st.push(SourceStatus {
+                                name: reader.name().into(),
+                                ok: true,
+                                last_error: None,
+                            });
+                        }
+                        Err(e) => {
+                            st.push(SourceStatus {
+                                name: reader.name().into(),
+                                ok: false,
+                                last_error: Some(e.to_string()),
+                            });
+                        }
                     }
                 }
-            }
+                (s, st)
+            }).await.unwrap_or_else(|e| {
+                tracing::error!("Measurement task panicked: {}", e);
+                (Vec::new(), Vec::new())
+            });
 
             let mut s = state.write().await;
             s.daemon.update(all_samples);

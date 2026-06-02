@@ -20,9 +20,9 @@ pub fn spec() -> Value {
                             depending on the host platform."
         },
         "paths": {
-            "/health": {
+            "/public/v1/warpt/healthz": {
                 "get": {
-                    "operationId": "health",
+                    "operationId": "healthz",
                     "summary": "Liveness check",
                     "description": "Returns 200 OK when the daemon is running. Suitable for \
                                     load-balancer health checks; requires no authentication.",
@@ -39,14 +39,13 @@ pub fn spec() -> Value {
                     }
                 }
             },
-            "/metrics": {
+            "/public/v1/warpt/power/metrics": {
                 "get": {
                     "operationId": "getMetrics",
-                    "summary": "Current power and cumulative energy",
+                    "summary": "Current power and cumulative energy (JSON)",
                     "description": "Returns the latest power readings (watts) and cumulative \
                                     energy (joules) since the daemon last reset for each \
-                                    component. Clients compute average power over a window by \
-                                    differencing two snapshots: avg_W = ΔJ / Δt.",
+                                    component in JSON format.",
                     "responses": {
                         "200": {
                             "description": "Power metrics snapshot",
@@ -55,11 +54,33 @@ pub fn spec() -> Value {
                                     "schema": { "$ref": "#/components/schemas/MetricsResponse" }
                                 }
                             }
+                        },
+                        "500": {
+                            "description": "Internal server error",
+                            "content": {
+                                "application/json": {
+                                    "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                                }
+                            }
                         }
                     }
                 }
             },
-            "/about": {
+            "/public/v1/warpt/power/metrics/prometheus": {
+                "get": {
+                    "operationId": "getPrometheusMetrics",
+                    "summary": "Current power and cumulative energy (Prometheus)",
+                    "description": "Returns the latest power readings and cumulative energy \
+                                    in Prometheus exposition format.",
+                    "responses": {
+                        "200": {
+                            "description": "Prometheus metrics",
+                            "content": { "text/plain": {} }
+                        }
+                    }
+                }
+            },
+            "/public/v1/warpt/power/about": {
                 "get": {
                     "operationId": "getAbout",
                     "summary": "Daemon metadata and active measurement sources",
@@ -77,7 +98,7 @@ pub fn spec() -> Value {
                     }
                 }
             },
-            "/openapi.json": {
+            "/public/v1/warpt/power/openapi.json": {
                 "get": {
                     "operationId": "getOpenApiSpec",
                     "summary": "OpenAPI 3.1 specification",
@@ -90,7 +111,7 @@ pub fn spec() -> Value {
                     }
                 }
             },
-            "/help": {
+            "/public/v1/warpt/power/help": {
                 "get": {
                     "operationId": "getHelp",
                     "summary": "Human-readable API reference",
@@ -106,6 +127,20 @@ pub fn spec() -> Value {
         },
         "components": {
             "schemas": {
+                "ErrorResponse": {
+                    "type": "object",
+                    "required": ["error"],
+                    "properties": {
+                        "error": {
+                            "type": "object",
+                            "required": ["code", "message"],
+                            "properties": {
+                                "code": { "type": "string" },
+                                "message": { "type": "string" }
+                            }
+                        }
+                    }
+                },
                 "HealthResponse": {
                     "type": "object",
                     "required": ["status"],
@@ -299,30 +334,34 @@ pub async fn help() -> Response {
 ENDPOINTS
 ─────────────────────────────────────────────────────────────────────────────
 
-GET /health
+GET /public/v1/warpt/healthz
   Liveness check. Returns 200 {{"status":"ok"}} when the daemon is running.
   Use for load-balancer probes.
 
-GET /metrics
-  Current power snapshot. Returns watts (instantaneous) and joules_since_reset
-  (cumulative) for cpu, ram, storage, and each accelerator, plus a total.
+GET /public/v1/warpt/power/metrics
+  Current power snapshot (JSON). Returns watts (instantaneous) and 
+  joules_since_reset (cumulative) for cpu, ram, storage, and each 
+  accelerator, plus a total.
+
+GET /public/v1/warpt/power/metrics/prometheus
+  Current power snapshot in Prometheus exposition format.
 
   To compute average power over a window:
-    t1 = GET /metrics  →  save total.joules_since_reset and timestamp
-    t2 = GET /metrics  →  save total.joules_since_reset and timestamp
+    t1 = GET /public/v1/warpt/power/metrics  →  save total.joules_since_reset and timestamp
+    t2 = GET /public/v1/warpt/power/metrics  →  save total.joules_since_reset and timestamp
     avg_watts = (t2.joules - t1.joules) / (t2.timestamp - t1.timestamp)
 
   If reset_time differs between snapshots a counter reset occurred; discard
   that window or handle the gap explicitly.
 
-GET /about
+GET /public/v1/warpt/power/about
   Daemon version, hostname, uptime, and the list of power sources that were
   found and activated at startup (e.g. rapl, nvml, tegra, cpufreq).
 
-GET /openapi.json
+GET /public/v1/warpt/power/openapi.json
   OpenAPI 3.1 specification for this API (machine-readable).
 
-GET /help
+GET /public/v1/warpt/power/help
   This page.
 
 POWER SOURCES

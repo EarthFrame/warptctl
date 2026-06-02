@@ -1,28 +1,58 @@
-#![allow(dead_code)]
 //! macOS power measurement via powermetrics.
 //!
 //! powermetrics requires root. We run it once per sample with a very short
-//! sample window to get current power. The JSON output is parsed directly.
+//! sample window to get current power.
+//!
+//! Note: Some versions of powermetrics support JSON output via `-f json`,
+//! but many (including those on newer macOS versions) only support `text`
+//! and `plist`. To remain compatible across versions without adding
+//! a plist dependency, we parse the standard text output.
 
-#[allow(dead_code)]
 use crate::reader::{Error, PowerReader, PowerSample};
 use std::process::Command;
 
-#[allow(dead_code)]
-pub struct PowermetricsReader;
+#[derive(Clone)]
+pub struct PowermetricsReader {
+    use_sudo: bool,
+}
 
 impl PowermetricsReader {
     pub fn new() -> Result<Self, Error> {
         if !cfg!(target_os = "macos") {
             return Err(Error::NotAvailable("not macOS".into()));
         }
-        // powermetrics must be in PATH and runnable (needs root in practice)
-        match Command::new("which").arg("powermetrics").output() {
+
+        // Check if powermetrics is in PATH
+        if !Command::new("which").arg("powermetrics").output().map(|o| o.status.success()).unwrap_or(false) {
+            return Err(Error::NotAvailable("powermetrics not found".into()));
+        }
+
+        // Probe if we can actually run it (requires root)
+        // We run a very short sample with no output just to check permissions
+        let output = Command::new("sudo")
+            .args(["-n", "powermetrics", "-n", "1", "-i", "1", "--samplers", "cpu_power"])
+            .output();
+
+        match output {
             Ok(out) if out.status.success() => {
-                tracing::info!("powermetrics found");
-                Ok(Self)
+                tracing::info!("powermetrics available (running as root via sudo)");
+                Ok(Self { use_sudo: true })
             }
-            _ => Err(Error::NotAvailable("powermetrics not found".into())),
+            _ => {
+                // Try without sudo just in case, though it usually fails
+                let output_no_sudo = Command::new("powermetrics")
+                    .args(["-n", "1", "-i", "1", "--samplers", "cpu_power"])
+                    .output();
+                
+                if let Ok(out) = output_no_sudo {
+                    if out.status.success() {
+                        tracing::info!("powermetrics available");
+                        return Ok(Self { use_sudo: false });
+                    }
+                }
+
+                Err(Error::NotAvailable("powermetrics failed (needs root/sudo?)".into()))
+            }
         }
     }
 }
@@ -36,52 +66,114 @@ impl PowerReader for PowermetricsReader {
     }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
-        // Run powermetrics for one 100ms sample in JSON mode
-        let output = Command::new("powermetrics")
-            .args(["--samplers", "cpu_power,gpu_power", "-n", "1", "-i", "100", "-f", "json"])
+        // Use text format since JSON is not supported on all versions of powermetrics.
+        // We run for a short 100ms interval to get instantaneous power.
+        let mut cmd = if self.use_sudo {
+            let mut c = Command::new("sudo");
+            c.args(["-n", "powermetrics"]);
+            c
+        } else {
+            Command::new("powermetrics")
+        };
+
+        let output = cmd
+            .args(["--samplers", "cpu_power,gpu_power", "-n", "1", "-i", "100"])
             .output()
             .map_err(|e| Error::ReadFailed(e.to_string()))?;
 
         if !output.status.success() {
-            return Err(Error::ReadFailed(
-                "powermetrics failed (needs root?)".into()
-            ));
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(Error::ReadFailed(format!(
+                "powermetrics failed (exit code {}): {}",
+                output.status.code().unwrap_or(-1),
+                stderr.trim()
+            )));
         }
 
-        // Parse the JSON output
         let text = String::from_utf8_lossy(&output.stdout);
-        parse_powermetrics_json(&text)
+        if text.trim().is_empty() {
+            return Err(Error::ReadFailed("powermetrics produced no output".into()));
+        }
+
+        parse_powermetrics_text(&text)
     }
 }
 
-fn parse_powermetrics_json(json: &str) -> Result<Vec<PowerSample>, Error> {
-    // powermetrics JSON has processor.package_watts and gpu.watts fields
-    let value: serde_json::Value = serde_json::from_str(json)
-        .map_err(|e| Error::ReadFailed(format!("JSON parse: {}", e)))?;
-
+fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
     let mut samples = Vec::new();
 
-    if let Some(cpu_watts) = value["processor"]["package_watts"].as_f64() {
-        samples.push(PowerSample {
-            id: 0,
-            kind: "cpu".into(),
-            model: "Apple CPU/SoC".into(),
-            watts: cpu_watts,
-        });
-    }
-
-    if let Some(gpu_watts) = value["gpu"]["watts"].as_f64() {
-        samples.push(PowerSample {
-            id: 0,
-            kind: "gpu".into(),
-            model: "Apple GPU".into(),
-            watts: gpu_watts,
-        });
+    // Regex-like manual parsing for efficiency and to avoid extra dependencies.
+    // We look for patterns like "CPU Power: 123 mW" or "GPU Power: 45 mW".
+    
+    for line in text.lines() {
+        let line = line.trim();
+        
+        // 1. CPU Power
+        if line.starts_with("CPU Power:") || line.starts_with("Processor Power:") {
+            if let Some(watts) = extract_watts(line) {
+                samples.push(PowerSample {
+                    id: 0,
+                    kind: "cpu".into(),
+                    model: "Apple CPU".into(),
+                    watts,
+                });
+            }
+        }
+        
+        // 2. GPU Power
+        else if line.starts_with("GPU Power:") {
+            if let Some(watts) = extract_watts(line) {
+                samples.push(PowerSample {
+                    id: 0,
+                    kind: "gpu".into(),
+                    model: "Apple GPU".into(),
+                    watts,
+                });
+            }
+        }
+        
+        // 3. Combined/Package Power
+        else if line.starts_with("Combined Power") || line.starts_with("Package Power:") {
+            if samples.is_empty() { // Only use if we haven't found specific ones
+                if let Some(watts) = extract_watts(line) {
+                    samples.push(PowerSample {
+                        id: 0,
+                        kind: "soc".into(),
+                        model: "Apple SoC Total".into(),
+                        watts,
+                    });
+                }
+            }
+        }
     }
 
     if samples.is_empty() {
-        return Err(Error::ReadFailed("no power fields in powermetrics output".into()));
+        return Err(Error::ReadFailed(format!(
+            "could not find power metrics in output (first 200 chars): {:?}",
+            &text[..text.len().min(200)]
+        )));
     }
 
     Ok(samples)
+}
+
+fn extract_watts(line: &str) -> Option<f64> {
+    // Expected format: "Label: 123 mW" or "Label: 1.23 W"
+    let parts: Vec<&str> = line.split(':').collect();
+    if parts.len() < 2 { return None; }
+    
+    let val_part = parts[1].trim();
+    let space_idx = val_part.find(' ')?;
+    let num_str = &val_part[..space_idx];
+    let unit_str = val_part[space_idx..].trim().to_lowercase();
+    
+    let num: f64 = num_str.parse().ok()?;
+    
+    if unit_str.starts_with("mw") {
+        Some(num / 1000.0)
+    } else if unit_str.starts_with('w') {
+        Some(num)
+    } else {
+        None
+    }
 }

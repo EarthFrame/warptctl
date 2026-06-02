@@ -30,9 +30,11 @@ impl fmt::Display for Error {
 }
 
 /// Any power source — RAPL, Tegra, NVML, powermetrics — implements this.
-pub trait PowerReader: Send + Sync {
+pub trait PowerReader: Send + Sync + dyn_clone::DynClone {
     fn name(&self) -> &str;
     fn description(&self) -> &str;
     fn is_available(&self) -> bool;
     fn read(&self) -> Result<Vec<PowerSample>, Error>;
 }
+
+dyn_clone::clone_trait_object!(PowerReader);

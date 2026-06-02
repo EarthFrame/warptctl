@@ -13,6 +13,7 @@ use crate::reader::{Error, PowerReader, PowerSample};
 use std::fs;
 
 #[allow(dead_code)]
+#[derive(Clone)]
 pub struct CpufreqReader {
     idle_watts: f64,
     dynamic_watts: f64,

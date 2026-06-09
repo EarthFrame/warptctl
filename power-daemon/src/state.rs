@@ -3,7 +3,7 @@
 
 use crate::reader::PowerSample;
 use crate::types::{
-    Accelerator, Component, ComponentHealth, Components, MetricsResponse, Total, now,
+    Accelerator, Component, ComponentHealth, Components, MetricsResponse, Total, now, now_millis,
 };
 use std::collections::HashMap;
 
@@ -20,7 +20,7 @@ pub struct DaemonState {
 
     // Most recent readings
     last_samples: Vec<PowerSample>,
-    last_sample_time: u64,
+    last_sample_time: u64, // milliseconds since epoch (not seconds)
 }
 
 impl DaemonState {
@@ -33,14 +33,15 @@ impl DaemonState {
             energy_joules: HashMap::new(),
             accel_energy_joules: HashMap::new(),
             last_samples: Vec::new(),
-            last_sample_time: t,
+            last_sample_time: now_millis(),
         }
     }
 
     /// Ingest a new batch of samples, integrating energy over the elapsed time.
     pub fn update(&mut self, samples: Vec<PowerSample>) {
-        let t = now();
-        let dt = (t.saturating_sub(self.last_sample_time)) as f64;
+        let t = now_millis();
+        // Elapsed time in seconds (millisecond resolution), so joules = dt * watts.
+        let dt = (t.saturating_sub(self.last_sample_time)) as f64 / 1000.0;
 
         if dt > 0.0 {
             for s in &samples {

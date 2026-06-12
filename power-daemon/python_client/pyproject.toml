@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "power-daemon-client"
+version = "0.1.0"
+description = "Lightweight Python client for power-daemon energy measurement"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [
+    {name = "Example", email = "example@example.com"}
+]
+keywords = ["energy", "power", "measurement", "sustainability", "green-computing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Hardware",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.scripts]
+power-client = "power_client:main"
+
+[project.urls]
+Homepage = "https://github.com/example/power-daemon"
+Repository = "https://github.com/example/power-daemon"
+
+[tool.setuptools]
+py-modules = ["power_client"]

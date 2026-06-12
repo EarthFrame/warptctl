@@ -19,6 +19,27 @@ All sources that initialise successfully run simultaneously. On a machine with
 both RAPL and an NVIDIA GPU you get readings from both. RAPL now includes an
 MSR fallback if sysfs is restricted.
 
+## Python Client
+
+A lightweight Python client is included for tracking energy consumption of
+computational workflows (genomics pipelines, ML training, batch jobs):
+
+```bash
+cd python_client
+
+# Simple usage
+./power_client.py current              # Show current watts
+./power_client.py wrap -- nextflow run main.nf  # Measure a command
+
+# Session-based (survives crashes)
+./power_client.py start my-run
+./my_workflow.sh
+./power_client.py end my-run
+```
+
+See `python_client/README.md` for full documentation, API usage, and examples
+for Nextflow, SLURM job arrays, and continuous monitoring.
+
 ## Build
 
 ```sh
@@ -55,7 +76,7 @@ Environment variables:
 
 ```
 GET /public/v1/warpt/healthz             Liveness check
-GET /public/v1/warpt/power/metrics       Current power (W) and cumulative energy (J) in JSON
+GET /public/v1/warpt/power/metrics       Current power (W), cumulative energy (J), and cumulative energy (Wh) in JSON
 GET /public/v1/warpt/power/metrics/prometheus  Current power and energy in Prometheus format
 GET /public/v1/warpt/power/about         Daemon metadata and active measurement sources
 GET /public/v1/warpt/power/openapi.json  OpenAPI 3.1 specification
@@ -80,8 +101,85 @@ T2=$(curl -s http://localhost:8080/public/v1/warpt/power/metrics | jq .timestamp
 echo "scale=1; ($J2 - $J1) / ($T2 - $T1)" | bc
 
 # What sources are active on this node?
-curl -s http://localhost:8080/public/v1/warpt/about | jq .measurement_sources
+curl -s http://localhost:8080/public/v1/warpt/power/metrics | jq .measurement_sources
 ```
+
+## Energy consumption (Watt-hours / kilowatt-hours)
+
+The daemon tracks cumulative energy in joules since startup (or since the last counter reset). To calculate energy consumption over any time window:
+
+**Watt-hours (Wh) over a time span:**
+```sh
+#!/bin/bash
+# Measure energy consumption for a specific duration
+
+DURATION_MINUTES=${1:-60}
+ENDPOINT="http://localhost:8080/public/v1/warpt/power/metrics"
+
+# Capture initial reading
+INITIAL=$(curl -s "$ENDPOINT")
+J1=$(echo "$INITIAL" | jq .total.joules_since_reset)
+T1=$(echo "$INITIAL" | jq .timestamp)
+echo "Starting measurement at $(date)"
+echo "Initial energy: $J1 joules"
+
+# Wait for the specified duration
+sleep $((DURATION_MINUTES * 60))
+
+# Capture final reading
+FINAL=$(curl -s "$ENDPOINT")
+J2=$(echo "$FINAL" | jq .total.joules_since_reset)
+T2=$(echo "$FINAL" | jq .timestamp)
+
+# Calculate energy consumed
+JOULES_CONSUMED=$(echo "$J2 - $J1" | bc)
+SECONDS_ELAPSED=$((T2 - T1))
+
+# Convert to Watt-hours (1 Wh = 3600 joules)
+WATT_HOURS=$(echo "scale=4; $JOULES_CONSUMED / 3600" | bc)
+
+# Convert to kilowatt-hours (1 kWh = 3,600,000 joules)
+KILOWATT_HOURS=$(echo "scale=6; $JOULES_CONSUMED / 3600000" | bc)
+
+echo ""
+echo "Measurement complete at $(date)"
+echo "Duration: $SECONDS_ELAPSED seconds ($DURATION_MINUTES minutes)"
+echo "Energy consumed:"
+echo "  $JOULES_CONSUMED joules"
+echo "  $WATT_HOURS Wh (Watt-hours)"
+echo "  $KILOWATT_HOURS kWh (kilowatt-hours)"
+echo ""
+echo "Average power: $(echo "scale=2; $JOULES_CONSUMED / $SECONDS_ELAPSED" | bc) watts"
+```
+
+**Quick kWh reading (one-liner for 5-minute samples):**
+```sh
+J1=$(curl -s http://localhost:8080/public/v1/warpt/power/metrics | jq .total.joules_since_reset) && \
+sleep 300 && \
+J2=$(curl -s http://localhost:8080/public/v1/warpt/power/metrics | jq .total.joules_since_reset) && \
+echo "scale=6; ($J2 - $J1) / 3600000" | bc
+```
+
+**Cost estimation (example at $0.12/kWh):**
+```sh
+RATE_PER_KWH=0.12  # Your electricity rate
+KWH=$(curl -s http://localhost:8080/public/v1/warpt/power/metrics | jq .total.joules_since_reset | xargs -I {} echo "scale=6; {} / 3600000" | bc)
+COST=$(echo "scale=4; $KWH * $RATE_PER_KWH" | bc)
+echo "Energy consumed since startup: $KWH kWh, Estimated cost: \$$COST"
+```
+
+**Per-component energy breakdown:**
+```sh
+# Get energy by component type (CPU, GPU, RAM, storage, accelerators)
+curl -s http://localhost:8080/public/v1/warpt/power/metrics | jq -r '
+  .components |
+  to_entries[] |
+  select(.value.watt_hours_since_reset > 0) |
+  "\(.key): \(.value.watt_hours_since_reset | tostring) Wh"
+'
+```
+
+Note: `watt_hours_since_reset` is now provided directly in the JSON response for all components and the total.
 
 ## systemd
 

@@ -11,12 +11,16 @@
 use crate::reader::{Error, PowerReader, PowerSample};
 use std::process::Command;
 
+// Suppress dead code warnings on non-macOS platforms
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone)]
 pub struct PowermetricsReader {
     use_sudo: bool,
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 impl PowermetricsReader {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub fn new() -> Result<Self, Error> {
         if !cfg!(target_os = "macos") {
             return Err(Error::NotAvailable("not macOS".into()));
@@ -99,6 +103,7 @@ impl PowerReader for PowermetricsReader {
     }
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
     let mut samples = Vec::new();
 
@@ -157,6 +162,7 @@ fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
     Ok(samples)
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn extract_watts(line: &str) -> Option<f64> {
     // Expected format: "Label: 123 mW" or "Label: 1.23 W"
     let parts: Vec<&str> = line.split(':').collect();

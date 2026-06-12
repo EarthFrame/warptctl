@@ -12,7 +12,9 @@ use std::{fs, path::PathBuf};
 #[derive(Clone)]
 struct GpuDevice {
     id: u32,
+    #[allow(dead_code)]
     card_path: PathBuf,
+    #[allow(dead_code)]
     hwmon_path: PathBuf,
     power_path: PathBuf,
     model: String,

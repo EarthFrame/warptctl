@@ -16,6 +16,7 @@ pub fn now_millis() -> u64 {
 pub struct Component {
     pub watts: f64,
     pub joules_since_reset: f64,
+    pub watt_hours_since_reset: f64,
     pub reset_time: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub health: Option<ComponentHealth>,
@@ -35,6 +36,7 @@ pub struct Accelerator {
     pub model: String,
     pub watts: f64,
     pub joules_since_reset: f64,
+    pub watt_hours_since_reset: f64,
     pub reset_time: u64,
 }
 
@@ -59,6 +61,7 @@ pub struct Components {
 pub struct Total {
     pub watts: f64,
     pub joules_since_reset: f64,
+    pub watt_hours_since_reset: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

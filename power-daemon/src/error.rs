@@ -18,6 +18,7 @@ pub struct ErrorDetail {
 }
 
 #[derive(Debug)]
+#[allow(dead_code)]
 pub enum AppError {
     Internal(String),
     NotFound(String),

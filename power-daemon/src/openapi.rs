@@ -191,7 +191,7 @@ pub fn spec() -> Value {
                 },
                 "Component": {
                     "type": "object",
-                    "required": ["watts", "joules_since_reset", "reset_time"],
+                    "required": ["watts", "joules_since_reset", "watt_hours_since_reset", "reset_time"],
                     "properties": {
                         "watts": {
                             "type": "number",
@@ -202,6 +202,11 @@ pub fn spec() -> Value {
                             "type": "number",
                             "format": "double",
                             "description": "Cumulative energy consumed since reset_time."
+                        },
+                        "watt_hours_since_reset": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Cumulative energy consumed since reset_time in watt-hours."
                         },
                         "reset_time": {
                             "type": "integer",
@@ -236,7 +241,7 @@ pub fn spec() -> Value {
                 },
                 "Accelerator": {
                     "type": "object",
-                    "required": ["id", "type", "model", "watts", "joules_since_reset", "reset_time"],
+                    "required": ["id", "type", "model", "watts", "joules_since_reset", "watt_hours_since_reset", "reset_time"],
                     "properties": {
                         "id": {
                             "type": "integer",
@@ -254,12 +259,13 @@ pub fn spec() -> Value {
                         },
                         "watts": { "type": "number", "format": "double" },
                         "joules_since_reset": { "type": "number", "format": "double" },
+                        "watt_hours_since_reset": { "type": "number", "format": "double" },
                         "reset_time": { "type": "integer", "format": "int64" }
                     }
                 },
                 "Total": {
                     "type": "object",
-                    "required": ["watts", "joules_since_reset"],
+                    "required": ["watts", "joules_since_reset", "watt_hours_since_reset"],
                     "properties": {
                         "watts": {
                             "type": "number",
@@ -270,6 +276,11 @@ pub fn spec() -> Value {
                             "type": "number",
                             "format": "double",
                             "description": "Sum of all component joules_since_reset values."
+                        },
+                        "watt_hours_since_reset": {
+                            "type": "number",
+                            "format": "double",
+                            "description": "Sum of all component watt_hours_since_reset values."
                         }
                     }
                 },
@@ -339,9 +350,9 @@ GET /public/v1/warpt/healthz
   Use for load-balancer probes.
 
 GET /public/v1/warpt/power/metrics
-  Current power snapshot (JSON). Returns watts (instantaneous) and 
-  joules_since_reset (cumulative) for cpu, ram, storage, and each 
-  accelerator, plus a total.
+  Current power snapshot (JSON). Returns watts (instantaneous), 
+  joules_since_reset (cumulative), and watt_hours_since_reset (cumulative) 
+  for cpu, ram, storage, and each accelerator, plus a total.
 
 GET /public/v1/warpt/power/metrics/prometheus
   Current power snapshot in Prometheus exposition format.

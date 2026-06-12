@@ -8,26 +8,37 @@ use crate::reader::{Error, PowerReader, PowerSample};
 #[cfg(feature = "nvidia")]
 use nvml_wrapper::Nvml;
 
-#[derive(Clone)]
 pub struct NvmlReader {
     #[cfg(feature = "nvidia")]
     nvml: Option<Nvml>,
 }
 
+impl Clone for NvmlReader {
+    fn clone(&self) -> Self {
+        // NVML doesn't implement Clone, so re-initialize (silently)
+        Self::new_internal()
+    }
+}
+
 impl NvmlReader {
     pub fn new() -> Self {
+        let reader = Self::new_internal();
+        #[cfg(feature = "nvidia")]
+        if reader.nvml.is_some() {
+            let count = reader.nvml.as_ref().unwrap().device_count().unwrap_or(0);
+            tracing::info!("NVML: {} GPU(s)", count);
+        } else {
+            tracing::warn!("NVML unavailable");
+        }
+        reader
+    }
+
+    fn new_internal() -> Self {
         #[cfg(feature = "nvidia")]
         {
             match Nvml::init() {
-                Ok(nvml) => {
-                    let count = nvml.device_count().unwrap_or(0);
-                    tracing::info!("NVML: {} GPU(s)", count);
-                    return NvmlReader { nvml: Some(nvml) };
-                }
-                Err(e) => {
-                    tracing::warn!("NVML unavailable: {}", e);
-                    return NvmlReader { nvml: None };
-                }
+                Ok(nvml) => NvmlReader { nvml: Some(nvml) },
+                Err(_) => NvmlReader { nvml: None },
             }
         }
         #[cfg(not(feature = "nvidia"))]

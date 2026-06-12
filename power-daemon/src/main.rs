@@ -22,6 +22,7 @@
 mod cpufreq;
 mod error;
 mod handlers;
+mod mock;
 mod nvml;
 mod powermetrics;
 mod rapl;
@@ -135,10 +136,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// A clear inventory is logged at INFO level so operators immediately know
 /// what is and isn't being measured.
 fn build_readers() -> Vec<Box<dyn PowerReader>> {
+    // Check for test mode - adds a mock reader for API testing
+    let test_mode = std::env::var("POWER_DAEMON_TEST_MODE").is_ok();
+
     // Probe all candidates for this platform. #[cfg] gates compilation so
     // we only attempt readers that can physically exist on this OS/arch.
     let mut active: Vec<Box<dyn PowerReader>> = Vec::new();
     let mut inactive: Vec<(&str, String)> = Vec::new();
+
+    // Add mock reader in test mode
+    if test_mode {
+        active.push(Box::new(mock::MockReader::new()));
+    }
 
     macro_rules! probe {
         ($label:expr, $expr:expr) => {{

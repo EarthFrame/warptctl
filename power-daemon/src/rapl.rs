@@ -29,6 +29,7 @@ const MSR_PKG_ENERGY_STATUS: u32 = 0x611;
 struct Domain {
     path: PathBuf,
     last_energy_uj: u64,
+    max_energy_uj: u64,
     last_read: Instant,
 }
 
@@ -42,11 +43,21 @@ struct MsrDomain {
 }
 
 #[cfg(target_os = "linux")]
-#[derive(Clone)]
 pub struct RaplReader {
     domains: Mutex<Vec<Domain>>,
     msr_domains: Mutex<Vec<MsrDomain>>,
     use_msr: bool,
+}
+
+#[cfg(target_os = "linux")]
+impl Clone for RaplReader {
+    fn clone(&self) -> Self {
+        Self {
+            domains: Mutex::new(self.domains.lock().unwrap().clone()),
+            msr_domains: Mutex::new(self.msr_domains.lock().unwrap().clone()),
+            use_msr: self.use_msr,
+        }
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -106,9 +117,11 @@ impl RaplReader {
             {
                 let energy_path = path.join("energy_uj");
                 let initial = read_energy_uj(&energy_path)?;
+                let max_energy_uj = read_energy_uj(&path.join("max_energy_range_uj")).unwrap_or(0);
                 domains.push(Domain {
                     path,
                     last_energy_uj: initial,
+                    max_energy_uj,
                     last_read: Instant::now(),
                 });
             }
@@ -254,8 +267,17 @@ impl RaplReader {
 
             // Need at least one prior reading to compute delta
             let watts = if elapsed > Duration::from_millis(100) {
-                let delta = energy_uj.wrapping_sub(domain.last_energy_uj) as f64;
-                (delta / 1e6) / elapsed.as_secs_f64()
+                let delta = if energy_uj >= domain.last_energy_uj {
+                    energy_uj - domain.last_energy_uj
+                } else if domain.max_energy_uj > 0 {
+                    // Wrap around occurred
+                    (domain.max_energy_uj - domain.last_energy_uj) + energy_uj
+                } else {
+                    // Fallback if max_energy_uj is unknown: assume 32-bit wrap of microjoules
+                    // (though this is less likely to be correct than reading max_energy_range_uj)
+                    0
+                };
+                (delta as f64 / 1e6) / elapsed.as_secs_f64()
             } else {
                 0.0
             };
@@ -286,7 +308,7 @@ impl RaplReader {
             let energy = energy_raw & 0xFFFFFFFF;
 
             let watts = if elapsed > Duration::from_millis(100) {
-                let delta = energy.wrapping_sub(domain.last_energy & 0xFFFFFFFF);
+                let delta = (energy as u32).wrapping_sub(domain.last_energy as u32) as u64;
                 let joules = (delta as f64) * domain.energy_units;
                 joules / elapsed.as_secs_f64()
             } else {

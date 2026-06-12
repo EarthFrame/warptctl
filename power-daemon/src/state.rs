@@ -102,6 +102,7 @@ impl DaemonState {
                     model: s.model.clone(),
                     watts: s.watts,
                     joules_since_reset: joules,
+                    watt_hours_since_reset: joules / 3600.0,
                     reset_time: self.reset_time,
                 }
             })
@@ -119,18 +120,21 @@ impl DaemonState {
                 cpu: Component {
                     watts: cpu_watts,
                     joules_since_reset: cpu_joules,
+                    watt_hours_since_reset: cpu_joules / 3600.0,
                     reset_time: self.reset_time,
                     health: cpu_health,
                 },
                 ram: Component {
                     watts: 0.0,
                     joules_since_reset: ram_joules,
+                    watt_hours_since_reset: ram_joules / 3600.0,
                     reset_time: self.reset_time,
                     health: None,
                 },
                 storage: Component {
                     watts: 0.0,
                     joules_since_reset: storage_joules,
+                    watt_hours_since_reset: storage_joules / 3600.0,
                     reset_time: self.reset_time,
                     health: None,
                 },
@@ -139,6 +143,7 @@ impl DaemonState {
             total: Total {
                 watts: total_watts,
                 joules_since_reset: total_joules,
+                watt_hours_since_reset: total_joules / 3600.0,
             },
         }
     }
@@ -151,6 +156,9 @@ impl DaemonState {
 
         out.push_str("# HELP node_energy_joules_total Cumulative energy consumed since reset in joules\n");
         out.push_str("# TYPE node_energy_joules_total counter\n");
+
+        out.push_str("# HELP node_energy_watt_hours_total Cumulative energy consumed since reset in watt-hours\n");
+        out.push_str("# TYPE node_energy_watt_hours_total counter\n");
 
         // Aggregate by kind
         let mut kind_watts = HashMap::new();
@@ -168,6 +176,10 @@ impl DaemonState {
                 "node_energy_joules_total{{hostname=\"{}\",kind=\"{}\"}} {}\n",
                 self.hostname, kind, joules
             ));
+            out.push_str(&format!(
+                "node_energy_watt_hours_total{{hostname=\"{}\",kind=\"{}\"}} {}\n",
+                self.hostname, kind, joules / 3600.0
+            ));
         }
 
         // Individual accelerators
@@ -181,6 +193,10 @@ impl DaemonState {
                 out.push_str(&format!(
                     "node_energy_joules_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
                     self.hostname, s.id, s.model, joules
+                ));
+                out.push_str(&format!(
+                    "node_energy_watt_hours_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
+                    self.hostname, s.id, s.model, joules / 3600.0
                 ));
             }
         }

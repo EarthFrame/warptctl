@@ -11,6 +11,7 @@
 use crate::reader::{Error, PowerReader, PowerSample};
 #[cfg(target_os = "linux")]
 use std::{
+    collections::HashSet,
     fs,
     io::{Read, Seek, SeekFrom},
     path::PathBuf,
@@ -30,6 +31,7 @@ struct Domain {
     path: PathBuf,
     last_energy_uj: u64,
     last_read: Instant,
+    max_energy_uj: u64, // counter wrap point (from max_energy_range_uj); 0 if unknown
 }
 
 #[cfg(target_os = "linux")]
@@ -106,10 +108,13 @@ impl RaplReader {
             {
                 let energy_path = path.join("energy_uj");
                 let initial = read_energy_uj(&energy_path)?;
+                // Counter wrap point; 0 if the kernel doesn't expose it.
+                let max_energy_uj = read_energy_uj(&path.join("max_energy_range_uj")).unwrap_or(0);
                 domains.push(Domain {
                     path,
                     last_energy_uj: initial,
                     last_read: Instant::now(),
+                    max_energy_uj,
                 });
             }
         }
@@ -119,6 +124,19 @@ impl RaplReader {
         }
 
         Ok(domains)
+    }
+
+    /// Which physical chip (package) a logical CPU belongs to.
+    ///
+    /// Reads the kernel-provided topology label. Returns None if the file is
+    /// missing (older kernels / unusual platforms), in which case the caller
+    /// falls back to treating the CPU as its own package.
+    fn package_id(cpu_id: usize) -> Option<u32> {
+        let path = format!(
+            "/sys/devices/system/cpu/cpu{}/topology/physical_package_id",
+            cpu_id
+        );
+        fs::read_to_string(path).ok()?.trim().parse().ok()
     }
 
     fn try_msr() -> Result<Vec<MsrDomain>, Error> {
@@ -132,10 +150,11 @@ impl RaplReader {
         let energy_units = Self::read_msr_power_units()?;
 
         let mut domains = Vec::new();
+        let mut seen_packages = HashSet::new();
 
-        // Enumerate all CPUs and create a domain per physical package
-        // For simplicity, we probe the first CPU of each possible package
-        // In practice, most consumer systems have 1 package
+        // Enumerate all logical CPUs and create one MSR domain per physical
+        // package. The energy MSR is package-scoped, so reading it from every
+        // core of the same chip would count that chip's power multiple times.
         for cpu_id in 0..256 {
             let msr_path = PathBuf::from(format!("/dev/cpu/{}/msr", cpu_id));
             if !msr_path.exists() {
@@ -146,8 +165,11 @@ impl RaplReader {
                 break;
             }
 
-            // Only use even-numbered CPUs (one per core pair/hyperthread) or first
-            if cpu_id > 0 && cpu_id % 2 != 0 {
+            // Skip this CPU if we've already recorded a domain for its package.
+            // If the kernel doesn't expose the package id, fall back to treating
+            // the CPU as its own package (cpu_id keeps it unique).
+            let package = Self::package_id(cpu_id).unwrap_or(cpu_id as u32);
+            if !seen_packages.insert(package) {
                 continue;
             }
 
@@ -254,8 +276,18 @@ impl RaplReader {
 
             // Need at least one prior reading to compute delta
             let watts = if elapsed > Duration::from_millis(100) {
-                let delta = energy_uj.wrapping_sub(domain.last_energy_uj) as f64;
-                (delta / 1e6) / elapsed.as_secs_f64()
+                // The counter wraps at max_energy_uj (a chip-specific value, not
+                // a power of two). On wrap (new < old) add the range back to
+                // recover the true delta; if the wrap point is unknown, skip
+                // this sample rather than emit a giant spike.
+                let delta = if energy_uj >= domain.last_energy_uj {
+                    energy_uj - domain.last_energy_uj
+                } else if domain.max_energy_uj > 0 {
+                    energy_uj + domain.max_energy_uj - domain.last_energy_uj
+                } else {
+                    0
+                };
+                (delta as f64 / 1e6) / elapsed.as_secs_f64()
             } else {
                 0.0
             };
@@ -286,7 +318,9 @@ impl RaplReader {
             let energy = energy_raw & 0xFFFFFFFF;
 
             let watts = if elapsed > Duration::from_millis(100) {
-                let delta = energy.wrapping_sub(domain.last_energy & 0xFFFFFFFF);
+                // 32-bit counter: mask the delta back to 32 bits so a wraparound
+                // (new < old) yields the small real delta, not a ~2^64 spike.
+                let delta = energy.wrapping_sub(domain.last_energy & 0xFFFFFFFF) & 0xFFFFFFFF;
                 let joules = (delta as f64) * domain.energy_units;
                 joules / elapsed.as_secs_f64()
             } else {

@@ -9,13 +9,12 @@
 
 #[cfg(target_os = "linux")]
 use crate::reader::{Error, PowerReader, PowerSample};
-use std::sync::Arc;
 #[cfg(target_os = "linux")]
 use std::{
     fs,
     io::{Read, Seek, SeekFrom},
     path::PathBuf,
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 

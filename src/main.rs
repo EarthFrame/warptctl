@@ -251,8 +251,6 @@ fn spawn_measurement_loop(
     tokio::spawn(async move {
         let interval = Duration::from_millis(interval_ms);
         loop {
-            tokio::time::sleep(interval).await;
-
             // Perform all hardware reads in a blocking thread to avoid stalling the async runtime.
             // This prevents "lag" in the HTTP API when hardware reads (like powermetrics) take time.
             let readers_ref = readers.clone();
@@ -302,6 +300,8 @@ fn spawn_measurement_loop(
                     tracing::error!("Measurement task failed to spawn: {}", e);
                 }
             }
+
+            tokio::time::sleep(interval).await;
         }
     });
 }

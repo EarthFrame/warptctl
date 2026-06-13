@@ -129,6 +129,24 @@ check_daemon_awake() {
     log_info "Daemon is awake and ready."
 }
 
+# Wait until at least one power sample has been published
+wait_for_power_samples() {
+    log_info "Waiting for power samples..."
+
+    local i
+    for i in $(seq 1 60); do
+        if curl -sf --connect-timeout "$TIMEOUT_SECS" \
+            "${BASE_URL}/power/metrics/prometheus" 2>/dev/null | grep -q 'node_power_watts{'; then
+            log_info "Power samples available."
+            return 0
+        fi
+        sleep 0.25
+    done
+
+    log_error "Timed out waiting for prometheus power samples"
+    exit 1
+}
+
 # Test healthz endpoint
 test_healthz() {
     log_info "Testing /healthz endpoint..."
@@ -442,6 +460,7 @@ main() {
 
     check_deps
     check_daemon_awake
+    wait_for_power_samples
 
     echo ""
     log_info "Running endpoint tests..."

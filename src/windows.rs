@@ -14,9 +14,17 @@ use std::sync::Mutex;
 // Battery discharge rate gives us total system power for laptops
 // Note: This requires administrator privileges on some systems
 
-#[derive(Clone)]
 pub struct WindowsReader {
     last_sample: Mutex<Option<WindowsSample>>,
+}
+
+impl Clone for WindowsReader {
+    fn clone(&self) -> Self {
+        let last = self.last_sample.lock().ok().and_then(|g| g.clone());
+        Self {
+            last_sample: Mutex::new(last),
+        }
+    }
 }
 
 #[derive(Clone)]

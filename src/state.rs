@@ -11,11 +11,13 @@ pub struct DaemonState {
     pub hostname: String,
     pub start_time: u64,
     pub reset_time: u64,
+    pub error_count: u64,
+    pub mask_hostname: bool,
 
     // Cumulative energy (joules) per component kind since last reset
     energy_joules: HashMap<String, f64>,
 
-    // Per-accelerator cumulative energy keyed by (id, type)
+    // Per-accelerator cumulative energy keyed by (id, model)
     accel_energy_joules: HashMap<(u32, String), f64>,
 
     // Most recent readings
@@ -26,10 +28,16 @@ pub struct DaemonState {
 impl DaemonState {
     pub fn new(hostname: String) -> Self {
         let t = now();
+        let mask_hostname = std::env::var("POWER_DAEMON_MASK_HOSTNAME")
+            .map(|v| v.to_lowercase() == "true")
+            .unwrap_or(false);
+
         Self {
             hostname,
             start_time: t,
             reset_time: t,
+            error_count: 0,
+            mask_hostname,
             energy_joules: HashMap::new(),
             accel_energy_joules: HashMap::new(),
             last_samples: Vec::new(),
@@ -47,14 +55,16 @@ impl DaemonState {
             for s in &samples {
                 // Aggregate by component kind for cpu/ram/storage
                 let joules = dt * s.watts;
-                match s.kind.as_str() {
+                match &*s.kind {
                     "cpu" | "ram" | "storage" | "soc" => {
-                        *self.energy_joules.entry(s.kind.clone()).or_insert(0.0) += joules;
+                        *self.energy_joules.entry(s.kind.to_string()).or_insert(0.0) += joules;
                     }
                     "gpu" => {
-                        *self.accel_energy_joules
-                            .entry((s.id, s.model.clone()))
-                            .or_insert(0.0) += joules;
+                        if let Some(e) = self.accel_energy_joules.get_mut(&(s.id, s.model.to_string())) {
+                            *e += joules;
+                        } else {
+                            self.accel_energy_joules.insert((s.id, s.model.to_string()), joules);
+                        }
                     }
                     _ => {}
                 }
@@ -68,19 +78,20 @@ impl DaemonState {
     pub fn to_metrics(&self, readers: &[SourceStatus]) -> MetricsResponse {
         let t = now();
 
-        let cpu_watts: f64 = self.last_samples.iter()
-            .filter(|s| matches!(s.kind.as_str(), "cpu" | "soc"))
-            .map(|s| s.watts)
-            .sum();
-        let gpu_watts: f64 = self.last_samples.iter()
-            .filter(|s| s.kind == "gpu")
-            .map(|s| s.watts)
-            .sum();
+        let mut cpu_watts = 0.0;
+        let mut gpu_watts = 0.0;
+        for s in &self.last_samples {
+            match &*s.kind {
+                "cpu" | "soc" => cpu_watts += s.watts,
+                "gpu" => gpu_watts += s.watts,
+                _ => {}
+            }
+        }
 
-        let cpu_joules = *self.energy_joules.get("cpu").unwrap_or(&0.0)
-            + self.energy_joules.get("soc").unwrap_or(&0.0);
-        let ram_joules = *self.energy_joules.get("ram").unwrap_or(&0.0);
-        let storage_joules = *self.energy_joules.get("storage").unwrap_or(&0.0);
+        let cpu_joules = self.energy_joules.get("cpu").copied().unwrap_or(0.0)
+            + self.energy_joules.get("soc").copied().unwrap_or(0.0);
+        let ram_joules = self.energy_joules.get("ram").copied().unwrap_or(0.0);
+        let storage_joules = self.energy_joules.get("storage").copied().unwrap_or(0.0);
 
         // Check for reader errors to set health status
         let cpu_health = readers.iter()
@@ -91,15 +102,16 @@ impl DaemonState {
             });
 
         let accelerators: Vec<Accelerator> = self.last_samples.iter()
-            .filter(|s| s.kind == "gpu")
+            .filter(|s| &*s.kind == "gpu")
             .map(|s| {
-                let joules = *self.accel_energy_joules
-                    .get(&(s.id, s.model.clone()))
-                    .unwrap_or(&0.0);
+                let joules = self.accel_energy_joules
+                    .get(&(s.id, s.model.to_string()))
+                    .copied()
+                    .unwrap_or(0.0);
                 Accelerator {
                     id: s.id,
                     r#type: "gpu".into(),
-                    model: s.model.clone(),
+                    model: s.model.to_string(),
                     watts: s.watts,
                     joules_since_reset: joules,
                     watt_hours_since_reset: joules / 3600.0,
@@ -113,9 +125,10 @@ impl DaemonState {
             + self.accel_energy_joules.values().sum::<f64>();
 
         MetricsResponse {
-            hostname: self.hostname.clone(),
+            hostname: if self.mask_hostname { None } else { Some(self.hostname.clone()) },
             timestamp: t,
             reset_time: self.reset_time,
+            error_count: self.error_count,
             components: Components {
                 cpu: Component {
                     watts: cpu_watts,
@@ -149,55 +162,38 @@ impl DaemonState {
     }
 
     pub fn to_prometheus(&self) -> String {
-        let mut out = String::new();
+        use std::fmt::Write;
+        let mut out = String::with_capacity(1024);
 
         out.push_str("# HELP node_power_watts Current instantaneous power draw in watts\n");
         out.push_str("# TYPE node_power_watts gauge\n");
-
         out.push_str("# HELP node_energy_joules_total Cumulative energy consumed since reset in joules\n");
         out.push_str("# TYPE node_energy_joules_total counter\n");
-
         out.push_str("# HELP node_energy_watt_hours_total Cumulative energy consumed since reset in watt-hours\n");
         out.push_str("# TYPE node_energy_watt_hours_total counter\n");
+
+        let hostname = if self.mask_hostname { "masked" } else { &self.hostname };
 
         // Aggregate by kind
         let mut kind_watts = HashMap::new();
         for s in &self.last_samples {
-            *kind_watts.entry(s.kind.clone()).or_insert(0.0) += s.watts;
+            *kind_watts.entry(&*s.kind).or_insert(0.0) += s.watts;
         }
 
         for (kind, watts) in kind_watts {
-            let joules = self.energy_joules.get(&kind).unwrap_or(&0.0);
-            out.push_str(&format!(
-                "node_power_watts{{hostname=\"{}\",kind=\"{}\"}} {}\n",
-                self.hostname, kind, watts
-            ));
-            out.push_str(&format!(
-                "node_energy_joules_total{{hostname=\"{}\",kind=\"{}\"}} {}\n",
-                self.hostname, kind, joules
-            ));
-            out.push_str(&format!(
-                "node_energy_watt_hours_total{{hostname=\"{}\",kind=\"{}\"}} {}\n",
-                self.hostname, kind, joules / 3600.0
-            ));
+            let joules = self.energy_joules.get(kind).copied().unwrap_or(0.0);
+            let _ = writeln!(out, "node_power_watts{{hostname=\"{}\",kind=\"{}\"}} {}", hostname, kind, watts);
+            let _ = writeln!(out, "node_energy_joules_total{{hostname=\"{}\",kind=\"{}\"}} {}", hostname, kind, joules);
+            let _ = writeln!(out, "node_energy_watt_hours_total{{hostname=\"{}\",kind=\"{}\"}} {}", hostname, kind, joules / 3600.0);
         }
 
         // Individual accelerators
         for s in &self.last_samples {
-            if s.kind == "gpu" {
-                let joules = self.accel_energy_joules.get(&(s.id, s.model.clone())).unwrap_or(&0.0);
-                out.push_str(&format!(
-                    "node_power_watts{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
-                    self.hostname, s.id, s.model, s.watts
-                ));
-                out.push_str(&format!(
-                    "node_energy_joules_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
-                    self.hostname, s.id, s.model, joules
-                ));
-                out.push_str(&format!(
-                    "node_energy_watt_hours_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}\n",
-                    self.hostname, s.id, s.model, joules / 3600.0
-                ));
+            if &*s.kind == "gpu" {
+                let joules = self.accel_energy_joules.get(&(s.id, s.model.to_string())).copied().unwrap_or(0.0);
+                let _ = writeln!(out, "node_power_watts{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}", hostname, s.id, s.model, s.watts);
+                let _ = writeln!(out, "node_energy_joules_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}", hostname, s.id, s.model, joules);
+                let _ = writeln!(out, "node_energy_watt_hours_total{{hostname=\"{}\",kind=\"gpu\",id=\"{}\",model=\"{}\"}} {}", hostname, s.id, s.model, joules / 3600.0);
             }
         }
 

@@ -109,13 +109,8 @@ impl WindowsReader {
 
     /// Estimate CPU power based on processor count
     fn estimate_cpu_power() -> Result<f64, Error> {
-        use windows::Win32::System::SystemInformation::GetNativeSystemInfo;
-        use windows::Win32::System::SystemInformation::SYSTEM_INFO;
-
         // Get processor count for scaling estimates
-        let mut sys_info: SYSTEM_INFO = unsafe { std::mem::zeroed() };
-        unsafe { GetNativeSystemInfo(&mut sys_info) };
-        let num_cpus = sys_info.dwNumberOfProcessors as usize;
+        let num_cpus = crate::system::logical_cpu_count();
 
         // Typical TDP ranges per core: 5-15W for desktop, 2-5W for mobile
         // We'll use a conservative estimate

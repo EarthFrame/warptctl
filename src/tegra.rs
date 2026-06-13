@@ -7,7 +7,9 @@
 
 #[allow(dead_code)]
 use crate::reader::{Error, PowerReader, PowerSample};
-use std::{fs, path::PathBuf};
+use std::fs;
+use std::path::PathBuf;
+use std::sync::Arc;
 
 #[allow(dead_code)]
 #[derive(Clone)]
@@ -17,8 +19,9 @@ pub struct TegraReader {
 
 #[derive(Clone)]
 struct Rail {
-    name: String,
-    kind: String,
+    name: Arc<str>,
+    kind: Arc<str>,
+    model: Arc<str>,
     power_path: PathBuf, // in_powerN_input (milliwatts)
 }
 
@@ -67,9 +70,11 @@ impl TegraReader {
                     else if label.contains("soc") { "soc" }
                     else { "other" };
 
+                let label_arc: Arc<str> = label.into();
                 rails.push(Rail {
-                    name: label.clone(),
+                    name: label_arc.clone(),
                     kind: kind.into(),
+                    model: format!("Tegra {}", label_arc).into(),
                     power_path,
                 });
             }
@@ -91,19 +96,18 @@ impl PowerReader for TegraReader {
     fn is_available(&self) -> bool { !self.rails.is_empty() }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
-        let mut samples = Vec::new();
+        let mut samples = Vec::with_capacity(self.rails.len());
 
         for (idx, rail) in self.rails.iter().enumerate() {
-            let mw: f64 = fs::read_to_string(&rail.power_path)
-                .map_err(|e| Error::ReadFailed(e.to_string()))?
-                .trim()
-                .parse()
+            let content = fs::read_to_string(&rail.power_path)
+                .map_err(|e| Error::ReadFailed(e.to_string()))?;
+            let mw: f64 = content.trim().parse()
                 .map_err(|e| Error::ReadFailed(format!("parse: {}", e)))?;
 
             samples.push(PowerSample {
                 id: idx as u32,
                 kind: rail.kind.clone(),
-                model: format!("Tegra {}", rail.name),
+                model: rail.model.clone(),
                 watts: mw / 1000.0,
             });
         }

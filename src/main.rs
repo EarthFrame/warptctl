@@ -25,9 +25,11 @@ mod handlers;
 mod mock;
 mod nvml;
 mod powermetrics;
+mod ram;
 mod rapl;
 mod reader;
 mod state;
+mod system;
 mod tegra;
 mod types;
 mod openapi;
@@ -39,7 +41,7 @@ mod intelgpu;
 #[cfg(target_os = "windows")]
 mod windows;
 
-use axum::{routing::get, Router};
+use axum::{routing::get, Router, http::StatusCode};
 use handlers::{AppState, SharedState};
 use reader::PowerReader;
 use state::{DaemonState, SourceStatus};
@@ -52,6 +54,9 @@ use tower_http::{
     trace::TraceLayer,
 };
 use types::SourceInfo;
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -73,7 +78,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         env!("CARGO_PKG_VERSION"), hostname,
         std::env::consts::OS, std::env::consts::ARCH);
 
-    let readers = build_readers();
+    let readers = Arc::new(build_readers());
 
     if readers.is_empty() {
         tracing::error!("no active power sources — cannot start");
@@ -100,21 +105,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     spawn_measurement_loop(shared.clone(), readers, interval_ms);
 
-    let power_api = Router::new()
-        .route("/metrics", get(handlers::get_metrics))
-        .route("/metrics/prometheus", get(handlers::get_prometheus_metrics))
-        .route("/about", get(handlers::get_about))
-        .route("/openapi.json", get(openapi::openapi))
-        .route("/help", get(openapi::help));
-
-    let warpt_api = Router::new()
-        .route("/healthz", get(handlers::healthz))
-        .nest("/power", power_api);
+    // Create the OpenAPI-aware router
+    let (router, api) = OpenApiRouter::with_openapi(openapi::ApiDoc::openapi())
+        .nest("/public/v1/warpt", OpenApiRouter::new()
+            .routes(routes!(handlers::healthz))
+            .nest("/power", OpenApiRouter::new()
+                .routes(routes!(handlers::get_metrics))
+                .routes(routes!(handlers::get_prometheus_metrics))
+                .routes(routes!(handlers::get_about))
+                .route("/help", get(openapi::help))
+            )
+        )
+        .split_for_parts();
 
     let app = Router::new()
-        .nest("/public/v1/warpt", warpt_api)
+        .merge(router)
+        .merge(SwaggerUi::new("/public/v1/warpt/power/docs").url("/public/v1/warpt/power/openapi.json", api))
         .layer(TraceLayer::new_for_http())
-        .layer(TimeoutLayer::new(Duration::from_secs(30)))
+        .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, Duration::from_secs(30)))
         .layer(CompressionLayer::new())
         .layer(CorsLayer::permissive())
         .with_state(shared);
@@ -200,6 +208,9 @@ fn build_readers() -> Vec<Box<dyn PowerReader>> {
     #[cfg(target_os = "windows")]
     probe!("windows", windows::WindowsReader::new());
 
+    // ── RAM Power Estimation (Fallback) ─────────────────────────────────────
+    probe!("ram_estimate", ram::RamReader::new());
+
     // Startup inventory — logged at INFO so it's always visible
     tracing::info!("power source inventory:");
     for r in &active {
@@ -216,7 +227,7 @@ fn build_readers() -> Vec<Box<dyn PowerReader>> {
 /// sources. Updates state with the merged sample set and per-reader health.
 fn spawn_measurement_loop(
     state: SharedState,
-    readers: Vec<Box<dyn PowerReader>>,
+    readers: Arc<Vec<Box<dyn PowerReader>>>,
     interval_ms: u64,
 ) {
     tokio::spawn(async move {
@@ -226,38 +237,52 @@ fn spawn_measurement_loop(
 
             // Perform all hardware reads in a blocking thread to avoid stalling the async runtime.
             // This prevents "lag" in the HTTP API when hardware reads (like powermetrics) take time.
-            let readers_clone = readers.clone();
-            let (all_samples, statuses) = tokio::task::spawn_blocking(move || {
-                let mut s = Vec::new();
-                let mut st = Vec::new();
-                for reader in &readers_clone {
-                    match reader.read() {
-                        Ok(samples) => {
-                            s.extend(samples);
-                            st.push(SourceStatus {
-                                name: reader.name().into(),
-                                ok: true,
-                                last_error: None,
-                            });
-                        }
-                        Err(e) => {
-                            st.push(SourceStatus {
-                                name: reader.name().into(),
-                                ok: false,
-                                last_error: Some(e.to_string()),
-                            });
+            let readers_ref = readers.clone();
+            let result = tokio::task::spawn_blocking(move || {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+                    let mut s = Vec::with_capacity(readers_ref.len() * 2);
+                    let mut st = Vec::with_capacity(readers_ref.len());
+                    let mut err_count = 0;
+                    for reader in readers_ref.iter() {
+                        match reader.read() {
+                            Ok(samples) => {
+                                s.extend(samples);
+                                st.push(SourceStatus {
+                                    name: reader.name().into(),
+                                    ok: true,
+                                    last_error: None,
+                                });
+                            }
+                            Err(e) => {
+                                err_count += 1;
+                                st.push(SourceStatus {
+                                    name: reader.name().into(),
+                                    ok: false,
+                                    last_error: Some(e.to_string()),
+                                });
+                            }
                         }
                     }
-                }
-                (s, st)
-            }).await.unwrap_or_else(|e| {
-                tracing::error!("Measurement task panicked: {}", e);
-                (Vec::new(), Vec::new())
-            });
+                    (s, st, err_count)
+                }))
+            }).await;
 
-            let mut s = state.write().await;
-            s.daemon.update(all_samples);
-            s.source_statuses = statuses;
+            match result {
+                Ok(Ok((all_samples, statuses, err_count))) => {
+                    let mut s = state.write().await;
+                    s.daemon.update(all_samples);
+                    s.daemon.error_count += err_count;
+                    s.source_statuses = statuses;
+                }
+                Ok(Err(_)) => {
+                    tracing::error!("Measurement task panicked (caught)");
+                    let mut s = state.write().await;
+                    s.daemon.error_count += 1;
+                }
+                Err(e) => {
+                    tracing::error!("Measurement task failed to spawn: {}", e);
+                }
+            }
         }
     });
 }

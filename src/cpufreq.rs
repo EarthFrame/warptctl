@@ -11,6 +11,7 @@
 #[allow(dead_code)]
 use crate::reader::{Error, PowerReader, PowerSample};
 use std::fs;
+use std::sync::Arc;
 
 #[allow(dead_code)]
 #[derive(Clone)]
@@ -18,6 +19,9 @@ pub struct CpufreqReader {
     idle_watts: f64,
     dynamic_watts: f64,
     freq_max_khz: u64,
+    freq_paths: Vec<String>,
+    kind: Arc<str>,
+    model: Arc<str>,
 }
 
 impl CpufreqReader {
@@ -37,29 +41,38 @@ impl CpufreqReader {
         let dynamic_watts = std::env::var("CPUFREQ_DYNAMIC_WATTS")
             .ok().and_then(|v| v.parse().ok()).unwrap_or(2.5);
 
+        let mut freq_paths = Vec::new();
+        for cpu in 0..crate::system::logical_cpu_count() {
+            freq_paths.push(format!(
+                "/sys/devices/system/cpu/cpu{}/cpufreq/scaling_cur_freq", cpu
+            ));
+        }
+
         tracing::info!(
             "cpufreq: max {}MHz, idle={:.1}W, dynamic={:.1}W",
             freq_max_khz / 1000, idle_watts, dynamic_watts
         );
-        Ok(Self { idle_watts, dynamic_watts, freq_max_khz })
+        Ok(Self { 
+            idle_watts, 
+            dynamic_watts, 
+            freq_max_khz, 
+            freq_paths,
+            kind: "cpu".into(),
+            model: "ARM CPU (estimated)".into(),
+        })
     }
 
-    fn current_freq_khz() -> Result<u64, Error> {
+    fn current_freq_khz(&self) -> Result<u64, Error> {
         // Average across all CPUs for a better estimate
         let mut total = 0u64;
         let mut count = 0;
 
-        for cpu in 0..16 {
-            let path = format!(
-                "/sys/devices/system/cpu/cpu{}/cpufreq/scaling_cur_freq", cpu
-            );
-            if let Ok(s) = fs::read_to_string(&path) {
+        for path in &self.freq_paths {
+            if let Ok(s) = fs::read_to_string(path) {
                 if let Ok(v) = s.trim().parse::<u64>() {
                     total += v;
                     count += 1;
                 }
-            } else {
-                break;
             }
         }
 
@@ -75,18 +88,18 @@ impl PowerReader for CpufreqReader {
     fn description(&self) -> &str { "CPU power estimate from frequency (ARM/Raspberry Pi)" }
 
     fn is_available(&self) -> bool {
-        Self::current_freq_khz().is_ok()
+        self.current_freq_khz().is_ok()
     }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
-        let freq = Self::current_freq_khz()?;
+        let freq = self.current_freq_khz()?;
         let ratio = (freq as f64) / (self.freq_max_khz as f64);
         let watts = self.idle_watts + ratio * self.dynamic_watts;
 
         Ok(vec![PowerSample {
             id: 0,
-            kind: "cpu".into(),
-            model: "ARM CPU (estimated)".into(),
+            kind: self.kind.clone(),
+            model: self.model.clone(),
             watts,
         }])
     }

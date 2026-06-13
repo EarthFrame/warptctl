@@ -19,13 +19,15 @@
 
 use crate::reader::{Error, PowerReader, PowerSample};
 use std::fs;
+use std::sync::Arc;
 
 #[derive(Clone)]
 struct GpuDevice {
     card_id: u32,
     cur_freq_path: std::path::PathBuf,
-    max_freq_path: std::path::PathBuf,
-    model: String,
+    max_freq: u64,
+    kind: Arc<str>,
+    model: Arc<str>,
 }
 
 #[derive(Clone)]
@@ -83,8 +85,8 @@ impl IntelGpuReader {
             }
 
             // Check for Intel GPU frequency interface
-            let cur_freq_path = path.join("gt_cur_freq_mhz");
-            let max_freq_path = path.join("gt_max_freq_mhz");
+            let mut cur_freq_path = path.join("gt_cur_freq_mhz");
+            let mut max_freq_path = path.join("gt_max_freq_mhz");
 
             if !cur_freq_path.exists() || !max_freq_path.exists() {
                 // Try alternate paths
@@ -93,7 +95,8 @@ impl IntelGpuReader {
                 let max_alt = device_path.join("gt_max_freq_mhz");
 
                 if cur_alt.exists() && max_alt.exists() {
-                    // Will use alternate paths below
+                    cur_freq_path = cur_alt;
+                    max_freq_path = max_alt;
                 } else {
                     continue;
                 }
@@ -101,12 +104,16 @@ impl IntelGpuReader {
 
             // Get model name
             let model = Self::detect_gpu_model(&path, card_num);
+            
+            // Read max freq once
+            let max_freq = Self::read_freq_mhz(&max_freq_path).unwrap_or(1200);
 
             devices.push(GpuDevice {
                 card_id: card_num,
-                cur_freq_path: cur_freq_path.clone(),
-                max_freq_path: max_freq_path.clone(),
-                model,
+                cur_freq_path,
+                max_freq,
+                kind: "gpu".into(),
+                model: model.into(),
             });
         }
 
@@ -221,27 +228,16 @@ impl PowerReader for IntelGpuReader {
     }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
-        let mut samples = Vec::new();
+        let mut samples = Vec::with_capacity(self.devices.len());
 
         for dev in &self.devices {
             let cur_freq = Self::read_freq_mhz(&dev.cur_freq_path)?;
-
-            // Get max freq - cache it on first read if we wanted optimization
-            let max_freq = Self::read_freq_mhz(&dev.max_freq_path).unwrap_or_else(|_| {
-                // Fallback: typical Intel GPU max is 1200-1500 MHz
-                1200
-            });
-
-            if max_freq == 0 {
-                continue;
-            }
-
-            let ratio = (cur_freq as f64) / (max_freq as f64);
+            let ratio = (cur_freq as f64) / (dev.max_freq as f64);
             let watts = self.idle_watts + ratio * self.dynamic_watts;
 
             samples.push(PowerSample {
                 id: dev.card_id,
-                kind: "gpu".into(),
+                kind: dev.kind.clone(),
                 model: dev.model.clone(),
                 watts: watts.max(0.0),
             });

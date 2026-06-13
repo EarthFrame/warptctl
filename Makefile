@@ -36,8 +36,9 @@ release-no-gpu:
 test:
 	cargo test
 
-test-integration: release
-	@echo "Running integration tests..."
+test-integration:
+	@echo "Running integration tests against a running daemon..."
+	@echo "Default: 127.0.0.1:8080 (override with POWER_DAEMON_ADDR)"
 	cd tests && ./integration_test.sh
 
 test-python:
@@ -45,10 +46,6 @@ test-python:
 	cd python_client && python3 -m py_compile power_client.py
 	@echo "Python client syntax OK"
 	@echo "Run 'pip install -e python_client/' to install"
-
-test-integration-nvidia: release-nvidia
-	@echo "Running integration tests with NVIDIA support..."
-	cd tests && DAEMON_BIN="../target/release/power-daemon" ./integration_test.sh
 
 test-all: test test-integration
 	@echo "All tests complete!"

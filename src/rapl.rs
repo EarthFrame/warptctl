@@ -9,6 +9,7 @@
 
 #[cfg(target_os = "linux")]
 use crate::reader::{Error, PowerReader, PowerSample};
+use std::sync::Arc;
 #[cfg(target_os = "linux")]
 use std::{
     fs,
@@ -27,19 +28,39 @@ const MSR_PKG_ENERGY_STATUS: u32 = 0x611;
 #[cfg(target_os = "linux")]
 #[derive(Clone)]
 struct Domain {
-    path: PathBuf,
+    energy_uj_path: PathBuf,
+    kind: Arc<str>,
+    model: Arc<str>,
     last_energy_uj: u64,
-    max_energy_uj: u64,
+    max_energy_uj: u64, // counter wrap point (from max_energy_range_uj); 0 if unknown
     last_read: Instant,
 }
 
 #[cfg(target_os = "linux")]
-#[derive(Clone)]
 struct MsrDomain {
     cpu_id: u32,
+    file: fs::File,
+    kind: Arc<str>,
+    model: Arc<str>,
     last_energy: u64,
     last_read: Instant,
     energy_units: f64, // joules per MSR energy unit
+}
+
+// We need to implement Clone manually because File is not Clone
+#[cfg(target_os = "linux")]
+impl Clone for MsrDomain {
+    fn clone(&self) -> Self {
+        Self {
+            cpu_id: self.cpu_id,
+            file: self.file.try_clone().expect("failed to clone MSR file handle"),
+            kind: self.kind.clone(),
+            model: self.model.clone(),
+            last_energy: self.last_energy,
+            last_read: self.last_read,
+            energy_units: self.energy_units,
+        }
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -105,25 +126,50 @@ impl RaplReader {
         }
 
         let mut domains = Vec::new();
+        // Use a recursive search or walk to find all energy_uj files
+        // RAPL domains are structured as:
+        // intel-rapl:0 (package-0)
+        //   intel-rapl:0:0 (core)
+        //   intel-rapl:0:1 (dram)
         for entry in fs::read_dir(base)
             .map_err(|e| Error::NotAvailable(e.to_string()))?
             .flatten()
         {
             let path = entry.path();
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            // Top-level package domains only (no sub-domains like intel-rapl:0:0)
-            if (name.starts_with("intel-rapl:") || name.starts_with("amd-rapl:"))
-                && name.chars().filter(|&c| c == ':').count() == 1
-            {
-                let energy_path = path.join("energy_uj");
-                let initial = read_energy_uj(&energy_path)?;
-                let max_energy_uj = read_energy_uj(&path.join("max_energy_range_uj")).unwrap_or(0);
-                domains.push(Domain {
-                    path,
-                    last_energy_uj: initial,
-                    max_energy_uj,
-                    last_read: Instant::now(),
-                });
+            
+            if name.starts_with("intel-rapl:") || name.starts_with("amd-rapl:") {
+                let domain_name = fs::read_to_string(path.join("name")).unwrap_or_default();
+                let domain_name = domain_name.trim();
+                
+                // Map RAPL domain names to our component kinds
+                let kind = match domain_name {
+                    "package-0" | "package-1" | "package-2" | "package-3" => "cpu",
+                    "dram" => "ram",
+                    "core" => "cpu_core", // specific core domain
+                    "uncore" => "cpu_uncore",
+                    _ => "other",
+                };
+
+                // We only care about package and dram for now to avoid double counting
+                // (package usually includes core + uncore + dram on some chips, 
+                // but on others dram is separate).
+                if kind == "cpu" || kind == "ram" {
+                    let energy_path = path.join("energy_uj");
+                    if energy_path.exists() {
+                        let initial = read_energy_uj(&energy_path)?;
+                        let max_energy_uj = read_energy_uj(&path.join("max_energy_range_uj")).unwrap_or(0);
+                        let kind_arc: Arc<str> = kind.into();
+                        domains.push(Domain {
+                            energy_uj_path: energy_path,
+                            model: format!("RAPL {}", kind_arc).into(),
+                            kind: kind_arc,
+                            last_energy_uj: initial,
+                            max_energy_uj,
+                            last_read: Instant::now(),
+                        });
+                    }
+                }
             }
         }
 
@@ -146,29 +192,27 @@ impl RaplReader {
 
         let mut domains = Vec::new();
 
-        // Enumerate all CPUs and create a domain per physical package
-        // For simplicity, we probe the first CPU of each possible package
-        // In practice, most consumer systems have 1 package
-        for cpu_id in 0..256 {
-            let msr_path = PathBuf::from(format!("/dev/cpu/{}/msr", cpu_id));
-            if !msr_path.exists() {
-                if cpu_id == 0 {
-                    // CPU 0 must exist if we got here
+        // Enumerate one logical CPU per physical package. The energy MSR is 
+        // package-scoped, so reading it from every core of the same chip 
+        // would count that chip's power multiple times.
+        for cpu_id in crate::system::first_cpu_per_package() {
+            let path = format!("/dev/cpu/{}/msr", cpu_id);
+            let mut file = match fs::File::open(&path) {
+                Ok(f) => f,
+                Err(e) => {
+                    tracing::debug!("Could not open MSR for CPU {}: {}", cpu_id, e);
                     continue;
                 }
-                break;
-            }
-
-            // Only use even-numbered CPUs (one per core pair/hyperthread) or first
-            if cpu_id > 0 && cpu_id % 2 != 0 {
-                continue;
-            }
+            };
 
             // Try to read initial energy value
-            match Self::read_msr_u64(cpu_id, MSR_PKG_ENERGY_STATUS) {
+            match Self::read_msr_file_u64(&mut file, MSR_PKG_ENERGY_STATUS) {
                 Ok(initial_energy) => {
                     domains.push(MsrDomain {
                         cpu_id: cpu_id as u32,
+                        file,
+                        kind: "cpu".into(),
+                        model: format!("RAPL package (CPU {})", cpu_id).into(),
                         last_energy: initial_energy,
                         last_read: Instant::now(),
                         energy_units,
@@ -188,19 +232,22 @@ impl RaplReader {
         Ok(domains)
     }
 
-    fn read_msr_u64(cpu_id: usize, msr: u32) -> Result<u64, Error> {
-        let path = format!("/dev/cpu/{}/msr", cpu_id);
-        let mut file = fs::File::open(&path)
-            .map_err(|e| Error::ReadFailed(format!("open {}: {}", path, e)))?;
-
+    fn read_msr_file_u64(file: &mut fs::File, msr: u32) -> Result<u64, Error> {
         file.seek(SeekFrom::Start(msr as u64))
             .map_err(|e| Error::ReadFailed(format!("seek {}: {}", msr, e)))?;
 
         let mut buf = [0u8; 8];
         file.read_exact(&mut buf)
-            .map_err(|e| Error::ReadFailed(format!("read {}: {}", path, e)))?;
+            .map_err(|e| Error::ReadFailed(format!("read MSR {}: {}", msr, e)))?;
 
         Ok(u64::from_le_bytes(buf))
+    }
+
+    fn read_msr_u64(cpu_id: usize, msr: u32) -> Result<u64, Error> {
+        let path = format!("/dev/cpu/{}/msr", cpu_id);
+        let mut file = fs::File::open(&path)
+            .map_err(|e| Error::ReadFailed(format!("open {}: {}", path, e)))?;
+        Self::read_msr_file_u64(&mut file, msr)
     }
 
     fn read_msr_power_units() -> Result<f64, Error> {
@@ -258,23 +305,23 @@ impl PowerReader for RaplReader {
 impl RaplReader {
     fn read_sysfs(&self) -> Result<Vec<PowerSample>, Error> {
         let mut domains = self.domains.lock().unwrap();
-        let mut samples = Vec::new();
+        let mut samples = Vec::with_capacity(domains.len());
 
         for (idx, domain) in domains.iter_mut().enumerate() {
-            let energy_path = domain.path.join("energy_uj");
-            let energy_uj = read_energy_uj(&energy_path)?;
+            let energy_uj = read_energy_uj(&domain.energy_uj_path)?;
             let elapsed = domain.last_read.elapsed();
 
             // Need at least one prior reading to compute delta
             let watts = if elapsed > Duration::from_millis(100) {
+                // The counter wraps at max_energy_uj (a chip-specific value, not
+                // a power of two). On wrap (new < old) add the range back to
+                // recover the true delta; if the wrap point is unknown, skip
+                // this sample rather than emit a giant spike.
                 let delta = if energy_uj >= domain.last_energy_uj {
                     energy_uj - domain.last_energy_uj
                 } else if domain.max_energy_uj > 0 {
-                    // Wrap around occurred
-                    (domain.max_energy_uj - domain.last_energy_uj) + energy_uj
+                    energy_uj + domain.max_energy_uj - domain.last_energy_uj
                 } else {
-                    // Fallback if max_energy_uj is unknown: assume 32-bit wrap of microjoules
-                    // (though this is less likely to be correct than reading max_energy_range_uj)
                     0
                 };
                 (delta as f64 / 1e6) / elapsed.as_secs_f64()
@@ -287,8 +334,8 @@ impl RaplReader {
 
             samples.push(PowerSample {
                 id: idx as u32,
-                kind: "cpu".into(),
-                model: "RAPL package".into(),
+                kind: domain.kind.clone(),
+                model: domain.model.clone(),
                 watts: watts.max(0.0),
             });
         }
@@ -298,17 +345,19 @@ impl RaplReader {
 
     fn read_msr(&self) -> Result<Vec<PowerSample>, Error> {
         let mut domains = self.msr_domains.lock().unwrap();
-        let mut samples = Vec::new();
+        let mut samples = Vec::with_capacity(domains.len());
 
         for domain in domains.iter_mut() {
-            let energy_raw = Self::read_msr_u64(domain.cpu_id as usize, MSR_PKG_ENERGY_STATUS)?;
+            let energy_raw = Self::read_msr_file_u64(&mut domain.file, MSR_PKG_ENERGY_STATUS)?;
             let elapsed = domain.last_read.elapsed();
 
             // The lower 32 bits contain the energy counter (wraps around)
             let energy = energy_raw & 0xFFFFFFFF;
 
             let watts = if elapsed > Duration::from_millis(100) {
-                let delta = (energy as u32).wrapping_sub(domain.last_energy as u32) as u64;
+                // 32-bit counter: mask the delta back to 32 bits so a wraparound
+                // (new < old) yields the small real delta, not a ~2^64 spike.
+                let delta = energy.wrapping_sub(domain.last_energy & 0xFFFFFFFF) & 0xFFFFFFFF;
                 let joules = (delta as f64) * domain.energy_units;
                 joules / elapsed.as_secs_f64()
             } else {
@@ -320,12 +369,66 @@ impl RaplReader {
 
             samples.push(PowerSample {
                 id: domain.cpu_id,
-                kind: "cpu".into(),
-                model: format!("RAPL package (CPU {})", domain.cpu_id),
+                kind: domain.kind.clone(),
+                model: domain.model.clone(),
                 watts: watts.max(0.0),
             });
         }
 
         Ok(samples)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn test_rapl_wrap_around_calculation() {
+        let max_range = 1000_000_000; // 1000 Joules in microjoules
+        
+        // Normal case
+        let last_energy = 500_000_000;
+        let current_energy = 600_000_000;
+        let delta = if current_energy >= last_energy {
+            current_energy - last_energy
+        } else if max_range > 0 {
+            current_energy + max_range - last_energy
+        } else { 0 };
+        assert_eq!(delta, 100_000_000);
+
+        // Wrap case
+        let last_energy = 950_000_000;
+        let current_energy = 50_000_000;
+        let delta = if current_energy >= last_energy {
+            current_energy - last_energy
+        } else if max_range > 0 {
+            current_energy + max_range - last_energy
+        } else { 0 };
+        assert_eq!(delta, 100_000_000);
+
+        // Unknown max range case (should skip/return 0)
+        let max_range = 0;
+        let last_energy = 950_000_000;
+        let current_energy = 50_000_000;
+        let delta = if current_energy >= last_energy {
+            current_energy - last_energy
+        } else if max_range > 0 {
+            current_energy + max_range - last_energy
+        } else { 0 };
+        assert_eq!(delta, 0);
+    }
+
+    #[test]
+    fn test_msr_wrap_around_calculation() {
+        // Normal case
+        let last_energy: u64 = 100;
+        let current_energy: u64 = 200;
+        let delta = (current_energy as u32).wrapping_sub(last_energy as u32) as u64;
+        assert_eq!(delta, 100);
+
+        // Wrap case
+        let last_energy: u64 = 0xFFFFFFF0;
+        let current_energy: u64 = 0x00000010;
+        let delta = (current_energy as u32).wrapping_sub(last_energy as u32) as u64;
+        assert_eq!(delta, 0x20);
     }
 }

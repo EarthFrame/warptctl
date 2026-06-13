@@ -4,13 +4,14 @@
 //! composes readers at startup based on what's available on the system.
 
 use std::fmt;
+use std::sync::Arc;
 
 /// A power reading from one component (cpu, gpu, etc.)
 #[derive(Debug, Clone)]
 pub struct PowerSample {
     pub id: u32,
-    pub kind: String,  // "cpu", "gpu", "soc", etc.
-    pub model: String,
+    pub kind: Arc<str>,  // "cpu", "gpu", "soc", etc.
+    pub model: Arc<str>,
     pub watts: f64,
 }
 

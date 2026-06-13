@@ -453,5 +453,81 @@ Examples:
         sys.exit(130)
 
 
+def powermeasure_main():
+    """Standalone entry point for the 'powermeasure' command."""
+    import argparse
+    parser = argparse.ArgumentParser(
+        description="Measure energy consumption of a command",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Example:
+  powermeasure bwa mem ref.fa reads.fq
+  powermeasure --rate 0.15 -- python training.py
+        """
+    )
+    parser.add_argument(
+        "--daemon-url",
+        default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8080"),
+        help="power-daemon URL (default: http://127.0.0.1:8080)"
+    )
+    parser.add_argument(
+        "--rate",
+        type=float,
+        default=0.12,
+        help="Electricity rate in $/kWh (default: 0.12)"
+    )
+    
+    # Use parse_known_args to allow passing flags to the wrapped command
+    # without requiring the '--' separator (though it's still supported).
+    args, cmd = parser.parse_known_args()
+    
+    if not cmd:
+        parser.print_help()
+        sys.exit(1)
+        
+    # Strip the '--' if it was used as the first positional argument
+    if cmd[0] == "--":
+        cmd = cmd[1:]
+        
+    if not cmd:
+        parser.print_help()
+        sys.exit(1)
+        
+    client = PowerClient(args.daemon_url)
+    monitor = PowerMonitor(client)
+    
+    try:
+        result = monitor.measure_command(cmd)
+        # Print a human-readable summary to stderr
+        print("\n" + "="*40, file=sys.stderr)
+        print("ENERGY REPORT", file=sys.stderr)
+        print("="*40, file=sys.stderr)
+        print(f"Command:    {' '.join(cmd)}", file=sys.stderr)
+        print(f"Duration:   {result.duration_seconds:.2f} s", file=sys.stderr)
+        print(f"Avg Power:  {result.avg_watts:.2f} W", file=sys.stderr)
+        print(f"Total:      {result.joules_consumed:.2f} J", file=sys.stderr)
+        print(f"            {result.watt_hours:.4f} Wh", file=sys.stderr)
+        print(f"            {result.kilowatt_hours:.6f} kWh", file=sys.stderr)
+        print(f"Est. Cost:  ${result.cost_at(args.rate):.4f} (at ${args.rate}/kWh)", file=sys.stderr)
+        print("="*40 + "\n", file=sys.stderr)
+        
+        # Also print JSON to stdout for programmatic capture
+        print(json.dumps({
+            "command": cmd,
+            "kilowatt_hours": result.kilowatt_hours,
+            "watt_hours": result.watt_hours,
+            "joules": result.joules_consumed,
+            "duration_seconds": result.duration_seconds,
+            "avg_watts": result.avg_watts,
+            "cost_usd": result.cost_at(args.rate),
+        }))
+    except PowerClientError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"Unexpected error: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     main()

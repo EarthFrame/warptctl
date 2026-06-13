@@ -30,6 +30,7 @@ classifiers = [
 
 [project.scripts]
 power-client = "power_client:main"
+powermeasure = "power_client:powermeasure_main"
 
 [project.urls]
 Homepage = "https://github.com/example/power-daemon"

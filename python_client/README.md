@@ -14,23 +14,34 @@ Nextflow runs, and batch jobs.
 
 ## Installation
 
-No installation needed. Just copy `power_client.py` to your project:
+If you have `pip` installed, you can install the client and the `powermeasure` wrapper:
 
-```bash
-# Option 1: Copy to your project
-cp python_client/power_client.py my_project/
-
-# Option 2: Add to PATH
-export PATH=$PATH:/path/to/python_client
-chmod +x /path/to/python_client/power_client.py
-```
-
-Or install as a package:
 ```bash
 pip install -e python_client/
 ```
 
-## Quick Start
+This installs two commands:
+- `power-client`: The full CLI for managing sessions and checking status.
+- `powermeasure`: A dedicated wrapper for measuring command energy usage.
+
+Alternatively, you can just copy `power_client.py` and use it directly.
+
+## The `powermeasure` Wrapper
+
+The `powermeasure` command is designed for use in Docker containers, Nextflow scripts, and CI/CD pipelines. It wraps any command and reports its energy consumption.
+
+```bash
+# Basic usage
+powermeasure bwa mem ref.fa reads.fq > aligned.sam
+
+# Inside a Docker container (pointing to host daemon)
+docker run -e POWER_DAEMON_URL=http://172.17.0.1:8080 my-image \
+  powermeasure python training.py
+```
+
+It outputs a human-readable summary to `stderr` and a machine-readable JSON object to `stdout`.
+
+## Usage for Workload Tracking
 
 ```bash
 # Terminal 1: Ensure power-daemon is running
@@ -50,13 +61,13 @@ cd python_client
 
 ### Method 1: Wrap a Single Command (Simple)
 
-Best for one-off commands or CI jobs:
+Best for one-off commands, Nextflow tasks, or CI jobs:
 
 ```bash
 # Wrap any command to measure its energy
-./power_client.py wrap -- nextflow run main.nf -profile test
+powermeasure bwa mem ref.fa reads.fq > aligned.sam
 
-# Output (JSON):
+# Output (JSON to stdout, summary to stderr):
 # {
 #   "kilowatt_hours": 0.023456,
 #   "watt_hours": 23.456,

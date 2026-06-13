@@ -1,0 +1,51 @@
+services:
+  aggregator:
+    build: .
+    restart: unless-stopped
+    environment:
+      AGGREGATOR_DATA_DIR: /data
+      AGGREGATOR_NODES_CONFIG: /config/nodes.yaml
+      AGGREGATOR_API_TOKEN: ${AGGREGATOR_API_TOKEN:-}
+      AGGREGATOR_PROTECT_DASHBOARD: ${AGGREGATOR_PROTECT_DASHBOARD:-false}
+      AGGREGATOR_POLL_INTERVAL_SECONDS: ${AGGREGATOR_POLL_INTERVAL_SECONDS:-60}
+    volumes:
+      - aggregator-data:/data
+      - ./config/nodes.yaml:/config/nodes.yaml:ro
+    networks:
+      - edge
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - aggregator
+    environment:
+      AGGREGATOR_UPSTREAM_HOST: aggregator
+      AGGREGATOR_UPSTREAM_PORT: "8000"
+      RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-30}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-60}
+    volumes:
+      - ./nginx/templates/nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro
+      - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    networks:
+      - edge
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.2.1
+    restart: unless-stopped
+    depends_on:
+      - nginx
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    networks:
+      - edge
+
+networks:
+  edge:
+    driver: bridge
+
+volumes:
+  aggregator-data:

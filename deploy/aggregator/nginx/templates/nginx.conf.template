@@ -1,0 +1,31 @@
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log warn;
+pid /var/run/nginx.pid;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+
+    log_format main '$remote_addr - $http_cf_connecting_ip [$time_local] '
+                    '"$request" $status $body_bytes_sent';
+
+    access_log /var/log/nginx/access.log main;
+
+    sendfile on;
+    keepalive_timeout 65;
+    server_tokens off;
+
+    map $http_cf_connecting_ip $client_ip {
+        default $http_cf_connecting_ip;
+        ""      $remote_addr;
+    }
+
+    limit_req_zone $client_ip zone=public:10m rate=${RATE_LIMIT_RPS}r/s;
+
+    include /etc/nginx/conf.d/*.conf;
+}

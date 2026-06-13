@@ -208,6 +208,19 @@ sudo usermod -a -G powercap $USER   # then log out/in
 sudo usermod -a -G powercap power-daemon
 ```
 
+## Public deployment
+
+To expose daemons and a fleet-wide aggregate dashboard publicly (via Cloudflare Tunnel, without revealing origin IPs):
+
+| Component | Path | Purpose |
+|-----------|------|---------|
+| **Security** | [`deploy/SECURITY.md`](deploy/SECURITY.md) | **Required** — production checklist, hardening, incident response |
+| **Cloudflare Tunnel** | [`deploy/CLOUDFLARE-TUNNEL.md`](deploy/CLOUDFLARE-TUNNEL.md) | How to get `TUNNEL_TOKEN` (dashboard, CLI, or API) |
+| **Daemon edge** | [`deploy/daemon-edge/`](deploy/daemon-edge/) | Per-node nginx + Cloudflare Tunnel in front of host-run `power-daemon` |
+| **Aggregator** | [`deploy/aggregator/`](deploy/aggregator/) | Polls tunneled nodes, stores history, serves dashboard and API |
+
+Read **[deploy/SECURITY.md](deploy/SECURITY.md)** before any public deployment. See each component README for setup and host migration.
+
 ## Source layout
 
 ```

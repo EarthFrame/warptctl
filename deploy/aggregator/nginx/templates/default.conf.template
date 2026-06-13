@@ -1,0 +1,28 @@
+upstream aggregator_app {
+    server ${AGGREGATOR_UPSTREAM_HOST}:${AGGREGATOR_UPSTREAM_PORT};
+    keepalive 4;
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        limit_req zone=public burst=${RATE_LIMIT_BURST} nodelay;
+
+        proxy_pass http://aggregator_app;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $client_ip;
+        proxy_set_header X-Forwarded-For $client_ip;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 60s;
+
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header X-Frame-Options SAMEORIGIN always;
+    }
+}

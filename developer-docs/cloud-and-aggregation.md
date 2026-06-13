@@ -66,6 +66,8 @@ While the Python client already has a `wrap` command, we will promote it to a fi
 
 A centralized system to collect and visualize power data from 16+ machines across diverse platforms.
 
+**Implemented:** see [`deploy/aggregator/`](../deploy/aggregator/) for the production aggregator service (FastAPI, file-based rollups, Cloudflare Tunnel edge). Per-node exposure uses [`deploy/daemon-edge/`](../deploy/daemon-edge/).
+
 ### 3.1 Architecture: The Aggregator Service
 A separate Rust service (or a mode of the existing daemon) that acts as a collector.
 

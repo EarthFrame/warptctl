@@ -1,0 +1,6 @@
+nodes:
+  - id: rack-a-01
+    url: https://node1.example.com
+  - id: rack-b-02
+    url: https://node2.example.com
+poll_interval_seconds: 60

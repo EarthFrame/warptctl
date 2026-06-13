@@ -47,6 +47,7 @@ jobs:
 
       - name: Stage artifact
         run: |
+          mkdir -p dist
           install -m 755 \
             target/x86_64-unknown-linux-musl/release/power-daemon \
             dist/power-daemon-linux-amd64

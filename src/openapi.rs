@@ -41,8 +41,8 @@ GET /public/v1/warpt/healthz
   Use for load-balancer probes.
 
 GET /public/v1/warpt/power/metrics
-  Current power snapshot (JSON). Returns watts (instantaneous), 
-  joules_since_reset (cumulative), and watt_hours_since_reset (cumulative) 
+  Current power snapshot (JSON). Returns watts (instantaneous),
+  joules_since_reset (cumulative), and watt_hours_since_reset (cumulative)
   for cpu, ram, storage, and each accelerator, plus a total.
 
 GET /public/v1/warpt/power/metrics/prometheus

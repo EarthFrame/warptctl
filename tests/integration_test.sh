@@ -119,13 +119,13 @@ check_deps() {
 # Check if daemon is awake
 check_daemon_awake() {
     log_info "Checking if daemon is awake on $BASE_URL..."
-    
+
     if ! curl -sf --connect-timeout "$TIMEOUT_SECS" "${BASE_URL}/healthz" > /dev/null 2>&1; then
         log_error "Daemon is not responding at ${BASE_URL}/healthz"
         log_error "Make sure the daemon is running before starting integration tests."
         exit 1
     fi
-    
+
     log_info "Daemon is awake and ready."
 }
 
@@ -170,7 +170,7 @@ test_about() {
     assert_contains "$body" '"daemon"' "about contains daemon field"
     assert_contains "$body" '"version"' "about contains version field"
     assert_contains "$body" '"measurement_sources"' "about contains measurement_sources field"
-    
+
     # Check if at least one source is available
     if [[ "${SKIP_JSON_VALIDATION:-0}" -eq 0 ]]; then
         local source_count
@@ -342,7 +342,7 @@ test_cors() {
     log_info "Testing CORS headers..."
 
     local response
-    
+
     response=$(curl -sfI "${BASE_URL}/healthz" 2>/dev/null) || {
         log_error "Failed to fetch headers from healthz"
         return 1

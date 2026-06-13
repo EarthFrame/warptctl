@@ -1,4 +1,4 @@
-.PHONY: help build release release-nvidia test test-integration test-all lint fmt clean run
+.PHONY: help build release release-nvidia test test-integration test-all lint fmt clean run pre-commit
 
 help:
 	@echo "Usage: make <target>"
@@ -12,6 +12,7 @@ help:
 	@echo "  test-all           Run all tests (unit + integration)"
 	@echo "  lint               Clippy (warnings as errors)"
 	@echo "  fmt                rustfmt"
+	@echo "  pre-commit         Run all pre-commit hooks"
 	@echo "  run                Debug run (RUST_LOG=debug)"
 	@echo "  clean              Remove build artifacts"
 
@@ -54,7 +55,10 @@ lint:
 	cargo clippy --all-targets -- -D warnings
 
 fmt:
-	cargo fmt
+	cargo fmt --all
+
+pre-commit:
+	pre-commit run --all-files
 
 run:
 	RUST_LOG=debug cargo run

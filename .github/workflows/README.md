@@ -1,46 +1,49 @@
-# GitHub Actions
+# Continuous integration
 
 ## Workflows
 
-| Workflow | Trigger | Purpose |
-|----------|---------|---------|
-| **CI** | Push to `main`/`master`/`kimi/*`, PRs to `main`/`master` | Regression + static binaries |
-| **Release** | Version tags `v*` (e.g. `v0.1.0`) | Same checks, publish GitHub Release |
-| **Check** | Called by CI / Release | Fast fail-fast gate (fmt, clippy, tests) |
-| **Build binaries** | Called after Check passes | musl Linux + macOS + Windows builds |
+| Workflow | Trigger | Description |
+|----------|---------|-------------|
+| CI | Push to `main`, `master`, or `kimi/*`; pull requests to `main` or `master` | Lint, test, and build release binaries |
+| Release | Version tags matching `v*` | Same validation, then publish a GitHub Release |
+| Check | Invoked by CI and Release | `rustfmt`, Clippy, unit tests, and Python checks (Ubuntu) |
+| Build binaries | Runs after Check succeeds | Release builds for Linux, macOS, and Windows |
 
-## Fail-fast design
+## Pipeline design
 
-1. **Check** runs first on a single `ubuntu-latest` runner (~few minutes).
-2. **Build** runs only if Check passes — no wasted macOS/Windows minutes on broken code.
-3. **Concurrency** cancels superseded runs on the same branch/PR.
-4. Linux integration tests run against the **musl release binary**, not `cargo run`.
+The Check job runs first on a single Ubuntu runner. Build jobs for macOS and Windows start only after Check passes, which limits CI cost on failed commits. Concurrent runs on the same branch are cancelled when a newer commit is pushed.
 
-## Binaries
+On Linux, integration tests execute against the musl release binary rather than `cargo run`.
 
-| Artifact | Target | Notes |
-|----------|--------|-------|
-| `power-daemon-linux-amd64` | `x86_64-unknown-linux-musl` | Static musl binary |
-| `power-daemon-macos-arm64` | `aarch64-apple-darwin` | Apple Silicon |
-| `power-daemon-macos-amd64` | `x86_64-apple-darwin` | Intel Mac |
-| `power-daemon-windows-amd64.exe` | `x86_64-pc-windows-msvc` | Windows |
+## Release artifacts
 
-GPU (NVML) support is not included in CI artifacts — build with `make release-nvidia` locally.
+| Artifact | Target |
+|----------|--------|
+| `power-daemon-linux-amd64` | `x86_64-unknown-linux-musl` |
+| `power-daemon-macos-arm64` | `aarch64-apple-darwin` |
+| `power-daemon-macos-amd64` | `x86_64-apple-darwin` |
+| `power-daemon-windows-amd64.exe` | `x86_64-pc-windows-msvc` |
 
-## Cut a release
+Release artifacts do not include NVIDIA NVML support. Build with `make release-nvidia` locally when GPU monitoring is required.
+
+## Creating a release
 
 ```sh
 git tag -a v0.1.0 -m "v0.1.0"
 git push origin v0.1.0
 ```
 
-The Release workflow uploads all binaries and `SHA256SUMS` to a GitHub Release.
+The Release workflow attaches all platform binaries and a `SHA256SUMS` file to the GitHub Release.
 
-## Local parity
+## Local validation
 
 ```sh
-make lint          # fmt + clippy (same as Check)
-make test          # unit tests
-make test-integration   # requires running daemon
+pip install -r requirements-dev.txt
+pre-commit install
+pre-commit run --all-files
+
+make lint
+make test
+make test-integration
 cd deploy/aggregator/app && pip install -e ".[dev]" && pytest -v
 ```

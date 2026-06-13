@@ -197,7 +197,7 @@ echo "---" >> energy_log.txt
   run: |
     python_client/power_client.py wrap -- \
       pytest tests/ --benchmark-json results.json
-    
+
     # Export energy for GitHub Actions summary
     ENERGY=$(python_client/power_client.py kwh)
     echo "Energy consumed: ${ENERGY} kWh" >> $GITHUB_STEP_SUMMARY
@@ -237,12 +237,12 @@ start = client.current()
 while True:
     time.sleep(300)  # Every 5 minutes
     delta = client.delta(start)
-    
+
     # Write to CSV for analysis
     with open("energy_log.csv", "a") as f:
         f.write(f"{time.time()},{delta.duration_seconds},{delta.kilowatt_hours},"
                 f"{delta.avg_watts},{delta.cost_at(0.12):.4f}\n")
-    
+
     print(f"[{time.ctime()}] {delta.kilowatt_hours:.6f} kWh, "
           f"${delta.cost_at(0.12):.4f} so far")
 ```

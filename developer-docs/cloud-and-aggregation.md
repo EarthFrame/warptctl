@@ -31,7 +31,7 @@ Add the `powermeasure` wrapper directly to your process definitions:
 ```nextflow
 process ALIGN {
     container 'my-bio-tools:latest'
-    
+
     script:
     """
     powermeasure bwa mem ref.fa reads.fq > aligned.sam
@@ -71,7 +71,7 @@ A centralized system to collect and visualize power data from 16+ machines acros
 ### 3.1 Architecture: The Aggregator Service
 A separate Rust service (or a mode of the existing daemon) that acts as a collector.
 
-- **Push vs. Pull**: 
+- **Push vs. Pull**:
     - **Pull**: Aggregator polls each node's `/metrics` endpoint. Requires nodes to be reachable.
     - **Push**: Nodes periodically POST their metrics to the Aggregator. Better for nodes behind NAT or firewalls (e.g., Raspberry Pis at home).
 - **Security & Privacy**:

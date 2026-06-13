@@ -26,7 +26,7 @@ Our Docker Compose files expect the **run token** (`eyJh…`), not a locally-man
 ### 1. Create the tunnel
 
 1. Open **[Cloudflare Zero Trust](https://one.dash.cloudflare.com/)**.
-2. Go to **Networks** → **Connectors** → **Cloudflare Tunnels**  
+2. Go to **Networks** → **Connectors** → **Cloudflare Tunnels**
    (older UI: **Access** → **Networks** → **Tunnels**).
 3. Click **Create a tunnel**.
 4. Choose **Cloudflared** as the connector type.
@@ -157,7 +157,7 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/cfd_tunnel" \
 
 Save:
 
-- `.result.id` — tunnel UUID  
+- `.result.id` — tunnel UUID
 - `.result.token` — value for `TUNNEL_TOKEN`
 
 `config_src: "cloudflare"` means remotely-managed (matches our Docker setup).

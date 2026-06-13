@@ -1,6 +1,6 @@
 # Fleet power aggregator
 
-Central service that polls tunneled `power-daemon` nodes, aggregates usage, stores durable history on disk, and exposes a dashboard plus JSON API.
+Service that polls `power-daemon` endpoints over Cloudflare Tunnel, aggregates power measurements, persists historical rollups, and provides a dashboard and HTTP API.
 
 ## Architecture
 

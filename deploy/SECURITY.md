@@ -1,10 +1,8 @@
-# Public deployment security guide
+# Public deployment security
 
-This document describes **security best practices** for exposing power-daemon and the fleet aggregator on the public internet. Read it before any production deployment.
+Security requirements and operational guidance for exposing power-daemon and the fleet aggregator on the public internet.
 
-**Audience:** operators deploying [`daemon-edge`](daemon-edge/), [`aggregator`](aggregator/), and [`CLOUDFLARE-TUNNEL`](CLOUDFLARE-TUNNEL.md).
-
-**Scope:** This is operational security guidance, not legal advice. Work with your security and legal teams on compliance, contracts, and incident obligations for your jurisdiction.
+This document is not legal advice. Consult your security and legal teams regarding compliance and incident-response obligations.
 
 ---
 
@@ -18,7 +16,7 @@ This document describes **security best practices** for exposing power-daemon an
 | **Aggregate data integrity** | Public mistrust if published numbers are wrong or manipulated |
 | **Privacy** | Hostnames, IPs, or facility details leak through metrics |
 
-The design goal: publish **aggregate, anonymized power data** without exposing **where or how** you run infrastructure.
+The objective is to publish aggregate power data without disclosing hostnames, IP addresses, or internal infrastructure details.
 
 ---
 

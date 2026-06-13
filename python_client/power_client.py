@@ -476,26 +476,26 @@ Example:
         default=0.12,
         help="Electricity rate in $/kWh (default: 0.12)"
     )
-    
+
     # Use parse_known_args to allow passing flags to the wrapped command
     # without requiring the '--' separator (though it's still supported).
     args, cmd = parser.parse_known_args()
-    
+
     if not cmd:
         parser.print_help()
         sys.exit(1)
-        
+
     # Strip the '--' if it was used as the first positional argument
     if cmd[0] == "--":
         cmd = cmd[1:]
-        
+
     if not cmd:
         parser.print_help()
         sys.exit(1)
-        
+
     client = PowerClient(args.daemon_url)
     monitor = PowerMonitor(client)
-    
+
     try:
         result = monitor.measure_command(cmd)
         # Print a human-readable summary to stderr
@@ -510,7 +510,7 @@ Example:
         print(f"            {result.kilowatt_hours:.6f} kWh", file=sys.stderr)
         print(f"Est. Cost:  ${result.cost_at(args.rate):.4f} (at ${args.rate}/kWh)", file=sys.stderr)
         print("="*40 + "\n", file=sys.stderr)
-        
+
         # Also print JSON to stdout for programmatic capture
         print(json.dumps({
             "command": cmd,

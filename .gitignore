@@ -2,3 +2,4 @@
 # Cargo.lock is committed for reproducible CI/release builds
 *.swp
 .DS_Store
+__pycache__/

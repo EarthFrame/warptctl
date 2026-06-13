@@ -1,10 +1,10 @@
 # Daemon edge proxy
 
-Per-node Docker stack that puts **nginx** (rate limiting, IP filter) and **Cloudflare Tunnel** in front of a host-run `power-daemon`. No inbound ports are opened on the host; origin IP stays hidden.
+Docker Compose configuration that places nginx (rate limiting and IP filtering) and Cloudflare Tunnel in front of a `power-daemon` instance running on the host. The host does not accept inbound connections; traffic enters through the tunnel.
 
 ## Security
 
-**Before production:** read **[Public deployment security](SECURITY.md)** — required checklist, IP allowlisting, secrets handling, Cloudflare hardening, and incident response.
+Review [Public deployment security](SECURITY.md) before deploying to production.
 
 Quick rules:
 

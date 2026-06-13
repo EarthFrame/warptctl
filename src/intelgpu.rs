@@ -60,17 +60,14 @@ impl IntelGpuReader {
             }
 
             // Extract card number
-            let card_num: u32 = name
-                .trim_start_matches("card")
-                .parse()
-                .unwrap_or_else(|_| {
-                    name.chars()
-                        .skip(4)
-                        .take_while(|c| c.is_ascii_digit())
-                        .collect::<String>()
-                        .parse()
-                        .unwrap_or(0)
-                });
+            let card_num: u32 = name.trim_start_matches("card").parse().unwrap_or_else(|_| {
+                name.chars()
+                    .skip(4)
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0)
+            });
 
             // Check if this is an Intel GPU by looking at vendor
             let vendor_path = path.join("device/vendor");
@@ -104,7 +101,7 @@ impl IntelGpuReader {
 
             // Get model name
             let model = Self::detect_gpu_model(&path, card_num);
-            
+
             // Read max freq once
             let max_freq = Self::read_freq_mhz(&max_freq_path).unwrap_or(1200);
 
@@ -180,8 +177,8 @@ impl IntelGpuReader {
                 "Intel Gemini Lake (UHD 600/605)".into()
             }
             // 10th Gen (Ice Lake)
-            "8a50" | "8a51" | "8a52" | "8a53" | "8a54" | "8a56" | "8a57" | "8a58"
-            | "8a59" | "8a5a" | "8a5b" | "8a5c" | "8a5d" => "Intel Iris Plus Graphics (Ice Lake)".into(),
+            "8a50" | "8a51" | "8a52" | "8a53" | "8a54" | "8a56" | "8a57" | "8a58" | "8a59"
+            | "8a5a" | "8a5b" | "8a5c" | "8a5d" => "Intel Iris Plus Graphics (Ice Lake)".into(),
             // 11th Gen (Rocket Lake)
             "4c80" | "4c8a" | "4c8b" | "4c8c" | "4c90" | "4c9a" | "4c9b" => {
                 "Intel UHD Graphics (Rocket Lake)".into()
@@ -193,12 +190,10 @@ impl IntelGpuReader {
                 "Intel UHD/Iris Xe (Alder Lake)".into()
             }
             // 13th Gen (Raptor Lake)
-            "a720" | "a721" | "a7a0" | "a7a1" | "a7a8" | "a7a9" | "a780" | "a781"
-            | "a782" | "a783" | "a788" | "a789" => "Intel Iris Xe (Raptor Lake)".into(),
+            "a720" | "a721" | "a7a0" | "a7a1" | "a7a8" | "a7a9" | "a780" | "a781" | "a782"
+            | "a783" | "a788" | "a789" => "Intel Iris Xe (Raptor Lake)".into(),
             // Arc (discrete)
-            "5690" | "5691" | "5692" | "5693" | "5694" | "5695" => {
-                "Intel Arc Graphics".into()
-            }
+            "5690" | "5691" | "5692" | "5693" | "5694" | "5695" => "Intel Arc Graphics".into(),
             _ => format!("Intel GPU (0x{})", id),
         }
     }
@@ -244,7 +239,9 @@ impl PowerReader for IntelGpuReader {
         }
 
         if samples.is_empty() {
-            return Err(Error::ReadFailed("no Intel GPU power readings available".into()));
+            return Err(Error::ReadFailed(
+                "no Intel GPU power readings available".into(),
+            ));
         }
 
         Ok(samples)

@@ -49,8 +49,16 @@ impl NvmlReader {
         #[cfg(feature = "nvidia")]
         {
             match Nvml::init() {
-                Ok(nvml) => NvmlReader { nvml: Some(nvml), devices: Vec::new(), kind: "gpu".into() },
-                Err(_) => NvmlReader { nvml: None, devices: Vec::new(), kind: "gpu".into() },
+                Ok(nvml) => NvmlReader {
+                    nvml: Some(nvml),
+                    devices: Vec::new(),
+                    kind: "gpu".into(),
+                },
+                Err(_) => NvmlReader {
+                    nvml: None,
+                    devices: Vec::new(),
+                    kind: "gpu".into(),
+                },
             }
         }
         #[cfg(not(feature = "nvidia"))]
@@ -61,14 +69,22 @@ impl NvmlReader {
 }
 
 impl PowerReader for NvmlReader {
-    fn name(&self) -> &str { "nvml" }
-    fn description(&self) -> &str { "NVIDIA GPU power via NVML" }
+    fn name(&self) -> &str {
+        "nvml"
+    }
+    fn description(&self) -> &str {
+        "NVIDIA GPU power via NVML"
+    }
 
     fn is_available(&self) -> bool {
         #[cfg(feature = "nvidia")]
-        { self.nvml.is_some() }
+        {
+            self.nvml.is_some()
+        }
         #[cfg(not(feature = "nvidia"))]
-        { false }
+        {
+            false
+        }
     }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
@@ -78,7 +94,8 @@ impl PowerReader for NvmlReader {
             if let Some(nvml) = &self.nvml {
                 for (i, model) in &self.devices {
                     if let Ok(dev) = nvml.device_by_index(*i) {
-                        let watts = dev.power_usage()
+                        let watts = dev
+                            .power_usage()
                             .map(|mw| mw as f64 / 1000.0)
                             .unwrap_or(0.0);
                         samples.push(PowerSample {

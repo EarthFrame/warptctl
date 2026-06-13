@@ -24,6 +24,7 @@ mod error;
 mod handlers;
 mod mock;
 mod nvml;
+mod openapi;
 mod powermetrics;
 mod ram;
 mod rapl;
@@ -32,7 +33,6 @@ mod state;
 mod system;
 mod tegra;
 mod types;
-mod openapi;
 
 #[cfg(target_os = "linux")]
 mod amdgpu;
@@ -41,22 +41,19 @@ mod intelgpu;
 #[cfg(target_os = "windows")]
 mod windows;
 
-use axum::{routing::get, Router, http::StatusCode};
+use axum::{http::StatusCode, routing::get, Router};
 use handlers::{AppState, SharedState};
 use reader::PowerReader;
 use state::{DaemonState, SourceStatus};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::RwLock;
 use tower_http::{
-    compression::CompressionLayer,
-    cors::CorsLayer,
-    timeout::TimeoutLayer,
-    trace::TraceLayer,
+    compression::CompressionLayer, cors::CorsLayer, timeout::TimeoutLayer, trace::TraceLayer,
 };
 use types::SourceInfo;
 use utoipa::OpenApi;
-use utoipa_swagger_ui::SwaggerUi;
 use utoipa_axum::{router::OpenApiRouter, routes};
+use utoipa_swagger_ui::SwaggerUi;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -67,16 +64,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .init();
 
-    let addr = std::env::var("POWER_DAEMON_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:8080".into());
+    let addr = std::env::var("POWER_DAEMON_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let interval_ms: u64 = std::env::var("POWER_DAEMON_INTERVAL_MS")
-        .ok().and_then(|v| v.parse().ok()).unwrap_or(1000);
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1000);
 
     let hostname = hostname();
 
-    tracing::info!("power-daemon v{} starting on {} ({}/{})",
-        env!("CARGO_PKG_VERSION"), hostname,
-        std::env::consts::OS, std::env::consts::ARCH);
+    tracing::info!(
+        "power-daemon v{} starting on {} ({}/{})",
+        env!("CARGO_PKG_VERSION"),
+        hostname,
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
 
     let readers = Arc::new(build_readers());
 
@@ -85,17 +87,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(1);
     }
 
-    let source_infos: Vec<SourceInfo> = readers.iter().map(|r| SourceInfo {
-        name: r.name().into(),
-        description: r.description().into(),
-        available: true,
-    }).collect();
+    let source_infos: Vec<SourceInfo> = readers
+        .iter()
+        .map(|r| SourceInfo {
+            name: r.name().into(),
+            description: r.description().into(),
+            available: true,
+        })
+        .collect();
 
-    let source_statuses: Vec<SourceStatus> = readers.iter().map(|r| SourceStatus {
-        name: r.name().into(),
-        ok: true,
-        last_error: None,
-    }).collect();
+    let source_statuses: Vec<SourceStatus> = readers
+        .iter()
+        .map(|r| SourceStatus {
+            name: r.name().into(),
+            ok: true,
+            last_error: None,
+        })
+        .collect();
 
     let shared = Arc::new(RwLock::new(AppState {
         daemon: DaemonState::new(hostname),
@@ -107,22 +115,32 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Create the OpenAPI-aware router
     let (router, api) = OpenApiRouter::with_openapi(openapi::ApiDoc::openapi())
-        .nest("/public/v1/warpt", OpenApiRouter::new()
-            .routes(routes!(handlers::healthz))
-            .nest("/power", OpenApiRouter::new()
-                .routes(routes!(handlers::get_metrics))
-                .routes(routes!(handlers::get_prometheus_metrics))
-                .routes(routes!(handlers::get_about))
-                .route("/help", get(openapi::help))
-            )
+        .nest(
+            "/public/v1/warpt",
+            OpenApiRouter::new()
+                .routes(routes!(handlers::healthz))
+                .nest(
+                    "/power",
+                    OpenApiRouter::new()
+                        .routes(routes!(handlers::get_metrics))
+                        .routes(routes!(handlers::get_prometheus_metrics))
+                        .routes(routes!(handlers::get_about))
+                        .route("/help", get(openapi::help)),
+                ),
         )
         .split_for_parts();
 
     let app = Router::new()
         .merge(router)
-        .merge(SwaggerUi::new("/public/v1/warpt/power/docs").url("/public/v1/warpt/power/openapi.json", api))
+        .merge(
+            SwaggerUi::new("/public/v1/warpt/power/docs")
+                .url("/public/v1/warpt/power/openapi.json", api),
+        )
         .layer(TraceLayer::new_for_http())
-        .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, Duration::from_secs(30)))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(30),
+        ))
         .layer(CompressionLayer::new())
         .layer(CorsLayer::permissive())
         .with_state(shared);
@@ -185,7 +203,7 @@ fn build_readers() -> Vec<Box<dyn PowerReader>> {
     //   Raspberry Pi:  Tegra fails,                  cpufreq succeeds
     #[cfg(all(target_os = "linux", any(target_arch = "aarch64", target_arch = "arm")))]
     {
-        probe!("tegra",   tegra::TegraReader::new());
+        probe!("tegra", tegra::TegraReader::new());
         probe!("cpufreq", cpufreq::CpufreqReader::new());
     }
 
@@ -265,7 +283,8 @@ fn spawn_measurement_loop(
                     }
                     (s, st, err_count)
                 }))
-            }).await;
+            })
+            .await;
 
             match result {
                 Ok(Ok((all_samples, statuses, err_count))) => {
@@ -293,7 +312,7 @@ fn hostname() -> String {
             std::process::Command::new("hostname")
                 .output()
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))
+                .map_err(std::io::Error::other)
         })
         .unwrap_or_else(|_| "unknown".into())
         .trim()

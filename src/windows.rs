@@ -97,7 +97,9 @@ impl WindowsReader {
 
         // This is a simplified estimate - on battery we know we're consuming power
         // but we can't measure it directly without more advanced APIs
-        Err(Error::NotAvailable("battery discharge rate not available via simple API".into()))
+        Err(Error::NotAvailable(
+            "battery discharge rate not available via simple API".into(),
+        ))
     }
 
     /// Check if we can estimate CPU power

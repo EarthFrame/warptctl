@@ -1,9 +1,9 @@
 //! OpenAPI auto-generation via utoipa.
 
-use axum::response::{IntoResponse, Response};
-use axum::http::{header, StatusCode};
-use utoipa::OpenApi;
 use crate::types;
+use axum::http::{header, StatusCode};
+use axum::response::{IntoResponse, Response};
+use utoipa::OpenApi;
 
 #[derive(OpenApi)]
 #[openapi(

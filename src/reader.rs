@@ -10,7 +10,7 @@ use std::sync::Arc;
 #[derive(Debug, Clone)]
 pub struct PowerSample {
     pub id: u32,
-    pub kind: Arc<str>,  // "cpu", "gpu", "soc", etc.
+    pub kind: Arc<str>, // "cpu", "gpu", "soc", etc.
     pub model: Arc<str>,
     pub watts: f64,
 }

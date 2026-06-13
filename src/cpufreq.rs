@@ -37,25 +37,32 @@ impl CpufreqReader {
             .unwrap_or(2_000_000);
 
         let idle_watts = std::env::var("CPUFREQ_IDLE_WATTS")
-            .ok().and_then(|v| v.parse().ok()).unwrap_or(1.0);
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1.0);
         let dynamic_watts = std::env::var("CPUFREQ_DYNAMIC_WATTS")
-            .ok().and_then(|v| v.parse().ok()).unwrap_or(2.5);
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(2.5);
 
         let mut freq_paths = Vec::new();
         for cpu in 0..crate::system::logical_cpu_count() {
             freq_paths.push(format!(
-                "/sys/devices/system/cpu/cpu{}/cpufreq/scaling_cur_freq", cpu
+                "/sys/devices/system/cpu/cpu{}/cpufreq/scaling_cur_freq",
+                cpu
             ));
         }
 
         tracing::info!(
             "cpufreq: max {}MHz, idle={:.1}W, dynamic={:.1}W",
-            freq_max_khz / 1000, idle_watts, dynamic_watts
+            freq_max_khz / 1000,
+            idle_watts,
+            dynamic_watts
         );
-        Ok(Self { 
-            idle_watts, 
-            dynamic_watts, 
-            freq_max_khz, 
+        Ok(Self {
+            idle_watts,
+            dynamic_watts,
+            freq_max_khz,
             freq_paths,
             kind: "cpu".into(),
             model: "ARM CPU (estimated)".into(),
@@ -84,8 +91,12 @@ impl CpufreqReader {
 }
 
 impl PowerReader for CpufreqReader {
-    fn name(&self) -> &str { "cpufreq" }
-    fn description(&self) -> &str { "CPU power estimate from frequency (ARM/Raspberry Pi)" }
+    fn name(&self) -> &str {
+        "cpufreq"
+    }
+    fn description(&self) -> &str {
+        "CPU power estimate from frequency (ARM/Raspberry Pi)"
+    }
 
     fn is_available(&self) -> bool {
         self.current_freq_khz().is_ok()

@@ -2,7 +2,7 @@
 
 use crate::error::AppError;
 use crate::state::{DaemonState, SourceStatus};
-use crate::types::{AboutResponse, DaemonInfo, MetricsResponse, SourceInfo, now, HealthResponse};
+use crate::types::{now, AboutResponse, DaemonInfo, HealthResponse, MetricsResponse, SourceInfo};
 use axum::{extract::State, response::IntoResponse, Json};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -23,7 +23,9 @@ pub struct AppState {
     )
 )]
 pub async fn healthz() -> impl IntoResponse {
-    Json(HealthResponse { status: "ok".into() })
+    Json(HealthResponse {
+        status: "ok".into(),
+    })
 }
 
 #[utoipa::path(
@@ -66,7 +68,11 @@ pub async fn get_about(State(state): State<SharedState>) -> Result<Json<AboutRes
         daemon: DaemonInfo {
             name: "power-daemon".into(),
             version: env!("CARGO_PKG_VERSION").to_string(),
-            hostname: if s.daemon.mask_hostname { None } else { Some(s.daemon.hostname.clone()) },
+            hostname: if s.daemon.mask_hostname {
+                None
+            } else {
+                Some(s.daemon.hostname.clone())
+            },
             uptime_seconds: uptime,
         },
         measurement_sources: s.source_infos.clone(),

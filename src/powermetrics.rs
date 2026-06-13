@@ -27,14 +27,28 @@ impl PowermetricsReader {
         }
 
         // Check if powermetrics is in PATH
-        if !Command::new("which").arg("powermetrics").output().map(|o| o.status.success()).unwrap_or(false) {
+        if !Command::new("which")
+            .arg("powermetrics")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
             return Err(Error::NotAvailable("powermetrics not found".into()));
         }
 
         // Probe if we can actually run it (requires root)
         // We run a very short sample with no output just to check permissions
         let output = Command::new("sudo")
-            .args(["-n", "powermetrics", "-n", "1", "-i", "1", "--samplers", "cpu_power"])
+            .args([
+                "-n",
+                "powermetrics",
+                "-n",
+                "1",
+                "-i",
+                "1",
+                "--samplers",
+                "cpu_power",
+            ])
             .output();
 
         match output {
@@ -47,7 +61,7 @@ impl PowermetricsReader {
                 let output_no_sudo = Command::new("powermetrics")
                     .args(["-n", "1", "-i", "1", "--samplers", "cpu_power"])
                     .output();
-                
+
                 if let Ok(out) = output_no_sudo {
                     if out.status.success() {
                         tracing::info!("powermetrics available");
@@ -55,15 +69,21 @@ impl PowermetricsReader {
                     }
                 }
 
-                Err(Error::NotAvailable("powermetrics failed (needs root/sudo?)".into()))
+                Err(Error::NotAvailable(
+                    "powermetrics failed (needs root/sudo?)".into(),
+                ))
             }
         }
     }
 }
 
 impl PowerReader for PowermetricsReader {
-    fn name(&self) -> &str { "powermetrics" }
-    fn description(&self) -> &str { "macOS powermetrics (Apple Silicon / Intel Mac)" }
+    fn name(&self) -> &str {
+        "powermetrics"
+    }
+    fn description(&self) -> &str {
+        "macOS powermetrics (Apple Silicon / Intel Mac)"
+    }
 
     fn is_available(&self) -> bool {
         cfg!(target_os = "macos")
@@ -109,10 +129,10 @@ fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
 
     // Regex-like manual parsing for efficiency and to avoid extra dependencies.
     // We look for patterns like "CPU Power: 123 mW" or "GPU Power: 45 mW".
-    
+
     for line in text.lines() {
         let line = line.trim();
-        
+
         // 1. CPU Power
         if line.starts_with("CPU Power:") || line.starts_with("Processor Power:") {
             if let Some(watts) = extract_watts(line) {
@@ -124,7 +144,6 @@ fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
                 });
             }
         }
-        
         // 2. GPU Power
         else if line.starts_with("GPU Power:") {
             if let Some(watts) = extract_watts(line) {
@@ -136,18 +155,17 @@ fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
                 });
             }
         }
-        
         // 3. Combined/Package Power
-        else if line.starts_with("Combined Power") || line.starts_with("Package Power:") {
-            if samples.is_empty() { // Only use if we haven't found specific ones
-                if let Some(watts) = extract_watts(line) {
-                    samples.push(PowerSample {
-                        id: 0,
-                        kind: "soc".into(),
-                        model: "Apple SoC Total".into(),
-                        watts,
-                    });
-                }
+        else if (line.starts_with("Combined Power") || line.starts_with("Package Power:"))
+            && samples.is_empty()
+        {
+            if let Some(watts) = extract_watts(line) {
+                samples.push(PowerSample {
+                    id: 0,
+                    kind: "soc".into(),
+                    model: "Apple SoC Total".into(),
+                    watts,
+                });
             }
         }
     }
@@ -166,15 +184,17 @@ fn parse_powermetrics_text(text: &str) -> Result<Vec<PowerSample>, Error> {
 fn extract_watts(line: &str) -> Option<f64> {
     // Expected format: "Label: 123 mW" or "Label: 1.23 W"
     let parts: Vec<&str> = line.split(':').collect();
-    if parts.len() < 2 { return None; }
-    
+    if parts.len() < 2 {
+        return None;
+    }
+
     let val_part = parts[1].trim();
     let space_idx = val_part.find(' ')?;
     let num_str = &val_part[..space_idx];
     let unit_str = val_part[space_idx..].trim().to_lowercase();
-    
+
     let num: f64 = num_str.parse().ok()?;
-    
+
     if unit_str.starts_with("mw") {
         Some(num / 1000.0)
     } else if unit_str.starts_with('w') {

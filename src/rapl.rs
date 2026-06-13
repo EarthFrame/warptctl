@@ -53,7 +53,10 @@ impl Clone for MsrDomain {
     fn clone(&self) -> Self {
         Self {
             cpu_id: self.cpu_id,
-            file: self.file.try_clone().expect("failed to clone MSR file handle"),
+            file: self
+                .file
+                .try_clone()
+                .expect("failed to clone MSR file handle"),
             kind: self.kind.clone(),
             model: self.model.clone(),
             last_energy: self.last_energy,
@@ -137,11 +140,11 @@ impl RaplReader {
         {
             let path = entry.path();
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            
+
             if name.starts_with("intel-rapl:") || name.starts_with("amd-rapl:") {
                 let domain_name = fs::read_to_string(path.join("name")).unwrap_or_default();
                 let domain_name = domain_name.trim();
-                
+
                 // Map RAPL domain names to our component kinds
                 let kind = match domain_name {
                     "package-0" | "package-1" | "package-2" | "package-3" => "cpu",
@@ -152,13 +155,14 @@ impl RaplReader {
                 };
 
                 // We only care about package and dram for now to avoid double counting
-                // (package usually includes core + uncore + dram on some chips, 
+                // (package usually includes core + uncore + dram on some chips,
                 // but on others dram is separate).
                 if kind == "cpu" || kind == "ram" {
                     let energy_path = path.join("energy_uj");
                     if energy_path.exists() {
                         let initial = read_energy_uj(&energy_path)?;
-                        let max_energy_uj = read_energy_uj(&path.join("max_energy_range_uj")).unwrap_or(0);
+                        let max_energy_uj =
+                            read_energy_uj(&path.join("max_energy_range_uj")).unwrap_or(0);
                         let kind_arc: Arc<str> = kind.into();
                         domains.push(Domain {
                             energy_uj_path: energy_path,
@@ -192,8 +196,8 @@ impl RaplReader {
 
         let mut domains = Vec::new();
 
-        // Enumerate one logical CPU per physical package. The energy MSR is 
-        // package-scoped, so reading it from every core of the same chip 
+        // Enumerate one logical CPU per physical package. The energy MSR is
+        // package-scoped, so reading it from every core of the same chip
         // would count that chip's power multiple times.
         for cpu_id in crate::system::first_cpu_per_package() {
             let path = format!("/dev/cpu/{}/msr", cpu_id);
@@ -383,8 +387,8 @@ impl RaplReader {
 mod tests {
     #[test]
     fn test_rapl_wrap_around_calculation() {
-        let max_range = 1000_000_000; // 1000 Joules in microjoules
-        
+        let max_range = 1_000_000_000; // 1000 Joules in microjoules
+
         // Normal case
         let last_energy = 500_000_000;
         let current_energy = 600_000_000;
@@ -392,7 +396,9 @@ mod tests {
             current_energy - last_energy
         } else if max_range > 0 {
             current_energy + max_range - last_energy
-        } else { 0 };
+        } else {
+            0
+        };
         assert_eq!(delta, 100_000_000);
 
         // Wrap case
@@ -402,7 +408,9 @@ mod tests {
             current_energy - last_energy
         } else if max_range > 0 {
             current_energy + max_range - last_energy
-        } else { 0 };
+        } else {
+            0
+        };
         assert_eq!(delta, 100_000_000);
 
         // Unknown max range case (should skip/return 0)
@@ -413,7 +421,9 @@ mod tests {
             current_energy - last_energy
         } else if max_range > 0 {
             current_energy + max_range - last_energy
-        } else { 0 };
+        } else {
+            0
+        };
         assert_eq!(delta, 0);
     }
 

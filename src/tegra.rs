@@ -43,8 +43,7 @@ impl TegraReader {
             let name_path = hwmon_path.join("name");
 
             // Look for INA3221 or Tegra-specific hwmon devices
-            let dev_name = fs::read_to_string(&name_path)
-                .unwrap_or_default();
+            let dev_name = fs::read_to_string(&name_path).unwrap_or_default();
             let dev_name = dev_name.trim();
 
             if !dev_name.contains("ina3221") && !dev_name.contains("tegra") {
@@ -60,15 +59,20 @@ impl TegraReader {
                     continue;
                 }
 
-                let label = fs::read_to_string(&label_path)
-                    .unwrap_or_else(|_| format!("rail-{}", channel));
+                let label =
+                    fs::read_to_string(&label_path).unwrap_or_else(|_| format!("rail-{}", channel));
                 let label = label.trim().to_lowercase();
 
                 // Map rail label to component kind
-                let kind = if label.contains("cpu") { "cpu" }
-                    else if label.contains("gpu") { "gpu" }
-                    else if label.contains("soc") { "soc" }
-                    else { "other" };
+                let kind = if label.contains("cpu") {
+                    "cpu"
+                } else if label.contains("gpu") {
+                    "gpu"
+                } else if label.contains("soc") {
+                    "soc"
+                } else {
+                    "other"
+                };
 
                 let label_arc: Arc<str> = label.into();
                 rails.push(Rail {
@@ -90,10 +94,16 @@ impl TegraReader {
 }
 
 impl PowerReader for TegraReader {
-    fn name(&self) -> &str { "tegra" }
-    fn description(&self) -> &str { "NVIDIA Jetson Tegra power rails (INA3221)" }
+    fn name(&self) -> &str {
+        "tegra"
+    }
+    fn description(&self) -> &str {
+        "NVIDIA Jetson Tegra power rails (INA3221)"
+    }
 
-    fn is_available(&self) -> bool { !self.rails.is_empty() }
+    fn is_available(&self) -> bool {
+        !self.rails.is_empty()
+    }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
         let mut samples = Vec::with_capacity(self.rails.len());
@@ -101,7 +111,9 @@ impl PowerReader for TegraReader {
         for (idx, rail) in self.rails.iter().enumerate() {
             let content = fs::read_to_string(&rail.power_path)
                 .map_err(|e| Error::ReadFailed(e.to_string()))?;
-            let mw: f64 = content.trim().parse()
+            let mw: f64 = content
+                .trim()
+                .parse()
                 .map_err(|e| Error::ReadFailed(format!("parse: {}", e)))?;
 
             samples.push(PowerSample {

@@ -47,17 +47,14 @@ impl AmdgpuReader {
             }
 
             // Extract card number
-            let card_num: u32 = name
-                .trim_start_matches("card")
-                .parse()
-                .unwrap_or_else(|_| {
-                    name.chars()
-                        .skip(4)
-                        .take_while(|c| c.is_ascii_digit())
-                        .collect::<String>()
-                        .parse()
-                        .unwrap_or(0)
-                });
+            let card_num: u32 = name.trim_start_matches("card").parse().unwrap_or_else(|_| {
+                name.chars()
+                    .skip(4)
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0)
+            });
 
             // Check if this is an AMD GPU by looking at vendor
             let vendor_path = path.join("device/vendor");
@@ -121,16 +118,24 @@ fn read_power_mw(path: &PathBuf, fallback: &PathBuf) -> Result<f64, Error> {
         .or_else(|_| fs::read_to_string(fallback))
         .map_err(|e| Error::ReadFailed(format!("read failed: {}", e)))?;
 
-    let value: f64 = content.trim().parse()
+    let value: f64 = content
+        .trim()
+        .parse()
         .map_err(|e| Error::ReadFailed(format!("parse failed: {}", e)))?;
 
     Ok(value / 1_000_000.0)
 }
 
 impl PowerReader for AmdgpuReader {
-    fn name(&self) -> &str { "amdgpu" }
-    fn description(&self) -> &str { "AMD GPU power via sysfs hwmon" }
-    fn is_available(&self) -> bool { !self.devices.is_empty() }
+    fn name(&self) -> &str {
+        "amdgpu"
+    }
+    fn description(&self) -> &str {
+        "AMD GPU power via sysfs hwmon"
+    }
+    fn is_available(&self) -> bool {
+        !self.devices.is_empty()
+    }
 
     fn read(&self) -> Result<Vec<PowerSample>, Error> {
         let mut samples = Vec::with_capacity(self.devices.len());
@@ -152,7 +157,9 @@ impl PowerReader for AmdgpuReader {
         }
 
         if samples.is_empty() {
-            return Err(Error::ReadFailed("no AMDGPU power readings available".into()));
+            return Err(Error::ReadFailed(
+                "no AMDGPU power readings available".into(),
+            ));
         }
 
         Ok(samples)

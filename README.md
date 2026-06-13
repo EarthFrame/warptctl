@@ -54,6 +54,15 @@ cargo build --release --target aarch64-unknown-linux-gnu
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 
+### Pre-built binaries
+
+Tagged releases (`v*`) publish static binaries via GitHub Actions — see [`.github/workflows/README.md`](.github/workflows/README.md).
+
+```sh
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin v0.1.0
+```
+
 ## Run
 
 ```sh

@@ -34,6 +34,6 @@ version = "0.10"
 optional = true
 
 [features]
-default = []
-nvidia = ["nvml-wrapper"]
+default = ["nvidia"]
+nvidia = ["dep:nvml-wrapper"]
 wmi = ["dep:wmi"]

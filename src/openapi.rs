@@ -73,7 +73,7 @@ POWER SOURCES
 ─────────────────────────────────────────────────────────────────────────────
 
   rapl          Intel/AMD CPU power via RAPL energy counters (Linux x86)
-  nvml          NVIDIA GPU power via NVML (requires --features nvidia)
+  nvml          NVIDIA GPU power via NVML (inactive without NVIDIA driver/GPU)
   tegra         Jetson CPU/SoC/GPU power via INA3221 hwmon (Linux ARM)
   cpufreq       Estimated CPU power from frequency (Raspberry Pi / generic ARM)
   powermetrics  CPU + integrated GPU power via powermetrics (macOS)

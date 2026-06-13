@@ -24,7 +24,7 @@ On Linux, integration tests execute against the musl release binary rather than 
 | `power-daemon-macos-amd64` | `x86_64-apple-darwin` |
 | `power-daemon-windows-amd64.exe` | `x86_64-pc-windows-msvc` |
 
-Release artifacts do not include NVIDIA NVML support. Build with `make release-nvidia` locally when GPU monitoring is required.
+Release artifacts include NVIDIA NVML support (loaded from the host driver at runtime). On machines without an NVIDIA GPU or driver, NVML is skipped at startup with an informational log line.
 
 ## Creating a release
 

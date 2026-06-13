@@ -1,7 +1,8 @@
 //! NVIDIA GPU power via NVML.
 //!
-//! Compiled in only with --features nvidia. Falls back gracefully
-//! if the driver is not present at runtime.
+//! NVML is compiled in by default and loads `libnvidia-ml.so` at runtime.
+//! On hosts without an NVIDIA driver or GPU, the reader stays inactive with
+//! a clear log line at startup.
 
 use crate::reader::{Error, PowerReader, PowerSample};
 use std::sync::Arc;
@@ -19,30 +20,67 @@ pub struct NvmlReader {
 
 impl Clone for NvmlReader {
     fn clone(&self) -> Self {
-        // NVML doesn't implement Clone, so re-initialize (silently)
+        // NVML doesn't implement Clone, so re-initialize (logging is startup-only)
         Self::new_internal()
     }
 }
 
 impl NvmlReader {
     pub fn new() -> Self {
-        #[cfg_attr(not(feature = "nvidia"), allow(unused_mut))]
-        let mut reader = Self::new_internal();
         #[cfg(feature = "nvidia")]
-        if let Some(nvml) = &reader.nvml {
-            if let Ok(count) = nvml.device_count() {
-                tracing::info!("NVML: {} GPU(s)", count);
+        {
+            let mut reader = Self::new_internal();
+            reader.discover_devices();
+            reader
+        }
+        #[cfg(not(feature = "nvidia"))]
+        {
+            tracing::info!(
+                "NVML: not compiled in (rebuild with default features for NVIDIA GPU support)"
+            );
+            NvmlReader { kind: "gpu".into() }
+        }
+    }
+
+    #[cfg(feature = "nvidia")]
+    fn discover_devices(&mut self) {
+        let Some(nvml) = self.nvml.as_ref() else {
+            return;
+        };
+
+        match nvml.device_count() {
+            Ok(0) => {
+                tracing::info!(
+                    "NVML: NVIDIA driver loaded but no GPUs detected — skipping GPU power"
+                );
+                self.nvml = None;
+            }
+            Ok(count) => {
+                tracing::info!("NVML: {} NVIDIA GPU(s) detected", count);
                 for i in 0..count {
-                    if let Ok(dev) = nvml.device_by_index(i) {
-                        let model = dev.name().unwrap_or_else(|_| format!("GPU-{}", i));
-                        reader.devices.push((i, model.into()));
+                    match nvml.device_by_index(i) {
+                        Ok(dev) => {
+                            let model = dev.name().unwrap_or_else(|_| format!("GPU-{}", i));
+                            self.devices.push((i, model.into()));
+                        }
+                        Err(e) => {
+                            tracing::warn!("NVML: failed to open GPU {}: {}", i, e);
+                        }
                     }
                 }
+                if self.devices.is_empty() {
+                    tracing::info!("NVML: no readable GPUs — skipping GPU power");
+                    self.nvml = None;
+                }
             }
-        } else {
-            tracing::warn!("NVML unavailable");
+            Err(e) => {
+                tracing::info!(
+                    "NVML: driver loaded but GPU enumeration failed — {} — skipping GPU power",
+                    e
+                );
+                self.nvml = None;
+            }
         }
-        reader
     }
 
     fn new_internal() -> Self {
@@ -54,11 +92,17 @@ impl NvmlReader {
                     devices: Vec::new(),
                     kind: "gpu".into(),
                 },
-                Err(_) => NvmlReader {
-                    nvml: None,
-                    devices: Vec::new(),
-                    kind: "gpu".into(),
-                },
+                Err(e) => {
+                    tracing::info!(
+                        "NVML: not available — {} (normal on CPU-only hosts; install the NVIDIA driver on GPU nodes)",
+                        e
+                    );
+                    NvmlReader {
+                        nvml: None,
+                        devices: Vec::new(),
+                        kind: "gpu".into(),
+                    }
+                }
             }
         }
         #[cfg(not(feature = "nvidia"))]
@@ -79,7 +123,7 @@ impl PowerReader for NvmlReader {
     fn is_available(&self) -> bool {
         #[cfg(feature = "nvidia")]
         {
-            self.nvml.is_some()
+            self.nvml.is_some() && !self.devices.is_empty()
         }
         #[cfg(not(feature = "nvidia"))]
         {
@@ -93,17 +137,25 @@ impl PowerReader for NvmlReader {
             let mut samples = Vec::with_capacity(self.devices.len());
             if let Some(nvml) = &self.nvml {
                 for (i, model) in &self.devices {
-                    if let Ok(dev) = nvml.device_by_index(*i) {
-                        let watts = dev
-                            .power_usage()
-                            .map(|mw| mw as f64 / 1000.0)
-                            .unwrap_or(0.0);
-                        samples.push(PowerSample {
-                            id: *i,
-                            kind: self.kind.clone(),
-                            model: model.clone(),
-                            watts,
-                        });
+                    match nvml.device_by_index(*i) {
+                        Ok(dev) => {
+                            let watts = dev
+                                .power_usage()
+                                .map(|mw| mw as f64 / 1000.0)
+                                .unwrap_or(0.0);
+                            samples.push(PowerSample {
+                                id: *i,
+                                kind: self.kind.clone(),
+                                model: model.clone(),
+                                watts,
+                            });
+                        }
+                        Err(e) => {
+                            return Err(Error::ReadFailed(format!(
+                                "NVML GPU {} power read failed: {}",
+                                i, e
+                            )));
+                        }
                     }
                 }
             }
@@ -111,7 +163,7 @@ impl PowerReader for NvmlReader {
         }
         #[cfg(not(feature = "nvidia"))]
         {
-            let _ = &self.kind; // silence unused field warning
+            let _ = &self.kind;
             Ok(Vec::new())
         }
     }

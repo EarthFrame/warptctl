@@ -39,21 +39,20 @@ chmod +x power-daemon
 sudo install power-daemon /usr/local/bin/
 ```
 
-Release builds do not include NVIDIA NVML support. To monitor NVIDIA GPUs, build from source with `make release-nvidia`.
+Release binaries include NVIDIA NVML support and load the driver at runtime. On CPU-only hosts (no GPU or driver), NVML is skipped automatically — check startup logs for the power source inventory.
 
 Maintainers publish releases by pushing a version tag (`v0.1.0`, etc.); see [`.github/workflows/README.md`](.github/workflows/README.md).
 
 ### Build from source
 
-**Requirements:** Rust (stable). On Linux, the CUDA toolkit is required only for `make release-nvidia`.
+**Requirements:** Rust (stable). No CUDA toolkit is required — NVML is loaded from the host NVIDIA driver when present.
 
 ```sh
 git clone https://github.com/EarthFrame/warpt-daemon.git
 cd warpt-daemon
 
-make release              # release build; enables NVIDIA on Linux when available
-make release-nvidia       # release build with NVIDIA NVML
-make release-no-gpu       # release build without GPU support
+make release              # release build with NVML (default)
+make release-no-gpu       # release build without NVML
 ```
 
 Cross-compilation examples:

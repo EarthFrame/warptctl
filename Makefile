@@ -1,12 +1,11 @@
-.PHONY: help build release release-nvidia test test-integration test-all lint fmt clean run pre-commit
+.PHONY: help build release release-no-gpu test test-integration test-all lint fmt clean run pre-commit
 
 help:
 	@echo "Usage: make <target>"
 	@echo ""
-	@echo "  build              Debug build (Linux: includes NVIDIA)"
-	@echo "  release            Optimised build (Linux: auto-includes NVIDIA)"
-	@echo "  release-nvidia     Optimised build with NVIDIA GPU support"
-	@echo "  release-no-gpu     Optimised build without GPU support"
+	@echo "  build              Debug build (includes NVIDIA NVML by default)"
+	@echo "  release            Optimised build (includes NVIDIA NVML by default)"
+	@echo "  release-no-gpu     Optimised build without NVML (smaller binary)"
 	@echo "  test               Run unit tests (cargo test)"
 	@echo "  test-integration   Run integration tests (requires curl)"
 	@echo "  test-all           Run all tests (unit + integration)"
@@ -19,20 +18,11 @@ help:
 build:
 	cargo build
 
-# Auto-detect NVIDIA support on Linux
-UNAME_S := $(shell uname -s)
-ifeq ($(UNAME_S),Linux)
-    NVML_FEATURE := --features nvidia
-endif
-
 release:
-	cargo build --release $(NVML_FEATURE)
-
-release-nvidia:
-	cargo build --release --features nvidia
+	cargo build --release
 
 release-no-gpu:
-	cargo build --release
+	cargo build --release --no-default-features
 
 test:
 	cargo test

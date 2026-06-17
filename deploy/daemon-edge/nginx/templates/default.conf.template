@@ -9,7 +9,7 @@ map $ip_allowed $access_denied {
     0       1;
 }
 
-upstream warpt_warpt_power_daemon {
+upstream warpt_power_daemon {
     server ${DAEMON_UPSTREAM_HOST}:${DAEMON_UPSTREAM_PORT};
     keepalive 4;
 }
@@ -27,7 +27,7 @@ server {
 
         limit_req zone=api burst=${RATE_LIMIT_BURST} nodelay;
 
-        proxy_pass http://warpt_warpt_power_daemon;
+        proxy_pass http://warpt_power_daemon;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;

@@ -1,4 +1,4 @@
-//! Power daemon — measures node power and exposes it via a REST API.
+//! Warpt power daemon — measures node power and exposes it via a REST API.
 //!
 //! Every reader that can exist on this platform is probed at startup.
 //! All that succeed are active simultaneously — e.g. RAPL + NVML on a

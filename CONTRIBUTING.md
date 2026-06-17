@@ -1,4 +1,4 @@
-# Contributing to power-daemon
+# Contributing to warpt-power-daemon
 
 ## Development environment
 

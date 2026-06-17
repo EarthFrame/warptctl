@@ -31,7 +31,7 @@ pub struct ApiDoc;
 /// GET /help — plain-text human-readable API reference
 pub async fn help() -> Response {
     let text = format!(
-        r#"power-daemon {version}
+        r#"warpt-power-daemon {version}
 
 ENDPOINTS
 ─────────────────────────────────────────────────────────────────────────────

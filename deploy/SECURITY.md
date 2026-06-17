@@ -1,6 +1,6 @@
 # Public deployment security
 
-Security requirements and operational guidance for exposing power-daemon and the fleet aggregator on the public internet.
+Security requirements and operational guidance for exposing warpt-power-daemon and the fleet aggregator on the public internet.
 
 This document is not legal advice. Consult your security and legal teams regarding compliance and incident-response obligations.
 
@@ -26,7 +26,7 @@ Complete every item before going public.
 
 ### Host and daemon
 
-- [ ] `power-daemon` binds to **`127.0.0.1` only** — never `0.0.0.0` when using daemon-edge
+- [ ] `warpt-power-daemon` binds to **`127.0.0.1` only** — never `0.0.0.0` when using daemon-edge
 - [ ] `POWER_DAEMON_MASK_HOSTNAME=true` on every publicly reachable node
 - [ ] Daemon runs as a **dedicated unprivileged user** (not root)
 - [ ] Host OS and Docker images are **patched regularly**
@@ -89,7 +89,7 @@ Public internet
  nginx (rate limit, IP filter on nodes, path filter)
       │
       ▼
- power-daemon (localhost)  OR  FastAPI aggregator
+ warpt-power-daemon (localhost)  OR  FastAPI aggregator
 ```
 
 **Trust assumptions:**
@@ -171,10 +171,12 @@ The aggregator is **intentionally public** — it publishes company-wide totals.
 
 ### API authentication
 
+See **[ACCESS-CONTROL.md](ACCESS-CONTROL.md)** for the full access model, collaborator token workflow, and the known gap between a public dashboard and token-gated `/api/v1/*`.
+
 | Mode | When to use |
 |------|-------------|
 | **No token** (default) | Public transparency dashboard; data is non-sensitive aggregates |
-| **`AGGREGATOR_API_TOKEN` set** | Restrict programmatic API access; dashboard can stay public or use `AGGREGATOR_PROTECT_DASHBOARD=true` |
+| **`AGGREGATOR_API_TOKEN` set** | Restrict programmatic API access; see ACCESS-CONTROL.md — today this breaks the public dashboard unless the whole site is locked |
 
 Generate a strong token:
 
@@ -249,12 +251,12 @@ When using the Cloudflare API ([CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md)):
 
 ## Host and container hardening
 
-### power-daemon
+### warpt-power-daemon
 
 ```sh
 POWER_DAEMON_ADDR=127.0.0.1:8080 \
 POWER_DAEMON_MASK_HOSTNAME=true \
-./target/release/power-daemon
+./target/release/warpt-power-daemon
 ```
 
 - **127.0.0.1** prevents bypassing nginx by hitting the host port directly
@@ -277,7 +279,7 @@ Origin hosts should allow:
 
 ### systemd / process isolation
 
-Run `power-daemon` under systemd with `User=`, `NoNewPrivileges=yes`, and restricted filesystem access where practical.
+Run `warpt-power-daemon` under systemd with `User=`, `NoNewPrivileges=yes`, and restricted filesystem access where practical.
 
 ---
 
@@ -373,6 +375,7 @@ The per-node API returns power metrics only, but combined with DNS or hostnames 
 
 ## Related docs
 
+- [ACCESS-CONTROL.md](ACCESS-CONTROL.md) — access model, collaborator tokens, dashboard vs API
 - [CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md) — tunnel tokens and ingress
 - [daemon-edge/README.md](daemon-edge/README.md) — per-node proxy
 - [aggregator/README.md](aggregator/README.md) — fleet dashboard and API

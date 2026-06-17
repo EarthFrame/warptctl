@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-power-daemon Python Client
+warpt-power-daemon Python Client
 
-Lightweight client for measuring energy consumption from power-daemon.
+Lightweight client for measuring energy consumption from warpt-power-daemon.
 Designed for tracking energy of computational workloads (genomics, nextflow, etc.)
 
 Minimal disk footprint: only stores checkpoint timestamps and joules readings.
@@ -49,7 +49,7 @@ class EnergyDelta:
 
 
 class PowerClient:
-    """HTTP client for power-daemon with minimal resource usage."""
+    """HTTP client for warpt-power-daemon with minimal resource usage."""
 
     JOULES_PER_KWH = 3_600_000.0
     JOULES_PER_WH = 3_600.0
@@ -65,7 +65,7 @@ class PowerClient:
             with urlopen(self._endpoint, timeout=10) as response:
                 return json.loads(response.read().decode("utf-8"))
         except URLError as e:
-            raise PowerClientError(f"Cannot connect to power-daemon at {self.base_url}: {e}")
+            raise PowerClientError(f"Cannot connect to warpt-power-daemon at {self.base_url}: {e}")
         except json.JSONDecodeError as e:
             raise PowerClientError(f"Invalid JSON from daemon: {e}")
 
@@ -229,7 +229,7 @@ class PowerClient:
 
 
 class PowerClientError(Exception):
-    """Error from power-daemon client."""
+    """Error from warpt-power-daemon client."""
     pass
 
 
@@ -329,7 +329,7 @@ Examples:
     parser.add_argument(
         "--daemon-url",
         default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8080"),
-        help="power-daemon URL (default: http://127.0.0.1:8080)"
+        help="warpt-power-daemon URL (default: http://127.0.0.1:8080)"
     )
     parser.add_argument(
         "--rate",
@@ -468,7 +468,7 @@ Example:
     parser.add_argument(
         "--daemon-url",
         default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8080"),
-        help="power-daemon URL (default: http://127.0.0.1:8080)"
+        help="warpt-power-daemon URL (default: http://127.0.0.1:8080)"
     )
     parser.add_argument(
         "--rate",

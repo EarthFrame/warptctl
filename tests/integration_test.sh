@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Integration tests for power-daemon
+# Integration tests for warpt-power-daemon
 # Tests all HTTP endpoints and validates responses against a running daemon
 #
 
@@ -349,7 +349,7 @@ test_help() {
 
     assert_eq "200" "$http_code" "help returns HTTP 200"
     assert_contains "$content_type" "text/plain" "help returns text/plain content type"
-    assert_contains "$body" "power-daemon" "help mentions power-daemon"
+    assert_contains "$body" "warpt-power-daemon" "help mentions warpt-power-daemon"
     assert_contains "$body" "ENDPOINTS" "help contains ENDPOINTS section"
     assert_contains "$body" "healthz" "help documents healthz endpoint"
     assert_contains "$body" "metrics" "help documents metrics endpoint"
@@ -454,7 +454,7 @@ print_summary() {
 # Main test runner
 main() {
     log_info "=============================================="
-    log_info "power-daemon Integration Tests"
+    log_info "warpt-power-daemon Integration Tests"
     log_info "=============================================="
     echo ""
 

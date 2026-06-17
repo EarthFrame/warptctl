@@ -1,6 +1,6 @@
-# power-daemon
+# warpt-power-daemon
 
-power-daemon is a node-level power measurement service. It collects readings from
+warpt-power-daemon is a node-level power measurement service. It collects readings from
 hardware sources available on the host (RAPL, NVML, powermetrics, and others)
 and exposes instantaneous power and cumulative energy through a REST API.
 
@@ -10,7 +10,7 @@ Download a release binary from [GitHub Releases](https://github.com/EarthFrame/w
 
 ```sh
 make release
-POWER_DAEMON_ADDR=127.0.0.1:8080 ./target/release/power-daemon
+POWER_DAEMON_ADDR=127.0.0.1:8080 ./target/release/warpt-power-daemon
 ```
 
 Verify the service:
@@ -26,17 +26,16 @@ OpenAPI documentation is served at `http://127.0.0.1:8080/public/v1/warpt/power/
 
 ### Pre-built binaries
 
-Release binaries are available on [GitHub Releases](https://github.com/EarthFrame/warpt-daemon/releases) for:
+Release binaries are available on [GitHub Releases](https://github.com/EarthFrame/warpt-daemon/releases) for Linux (`x86_64`), macOS (`arm64`, `x86_64`), and Windows (`x86_64`).
 
-- Linux (`x86_64`, static musl)
-- macOS (`arm64`, `x86_64`)
-- Windows (`x86_64`)
+Linux install:
 
 ```sh
-curl -fsSL -o power-daemon \
-  https://github.com/EarthFrame/warpt-daemon/releases/latest/download/power-daemon-linux-amd64
-chmod +x power-daemon
-sudo install power-daemon /usr/local/bin/
+curl -fsSL -o warpt-power-daemon \
+  https://github.com/EarthFrame/warpt-daemon/releases/latest/download/warpt-power-daemon-linux-amd64
+chmod +x warpt-power-daemon
+sudo make install BINARY=$PWD/warpt-power-daemon
+sudo make install-linux-service   # optional: systemd unit
 ```
 
 Release binaries include NVIDIA NVML support and load the driver at runtime. On CPU-only hosts (no GPU or driver), NVML is skipped automatically — check startup logs for the power source inventory.
@@ -50,7 +49,13 @@ Maintainers publish releases by pushing a version tag (`v0.1.0`, etc.); see [`.g
 ```sh
 git clone https://github.com/EarthFrame/warpt-daemon.git
 cd warpt-daemon
+make install
+sudo make install-linux-service   # optional: systemd unit
+```
 
+Other build targets:
+
+```sh
 make release              # release build with NVML (default)
 make release-no-gpu       # release build without NVML
 ```
@@ -64,27 +69,14 @@ cargo build --release --target aarch64-apple-darwin
 
 ### systemd (Linux)
 
-```ini
-[Unit]
-Description=Power Daemon
-After=network.target
-
-[Service]
-ExecStart=/usr/local/bin/power-daemon
-Restart=on-failure
-Environment=POWER_DAEMON_ADDR=127.0.0.1:8080
-Environment=RUST_LOG=info
-SupplementaryGroups=powercap
-
-[Install]
-WantedBy=multi-user.target
-```
-
-RAPL access on Linux requires membership in the `powercap` group:
+`make install-linux-service` creates a `warpt-power-daemon` system user in the `powercap` group (for RAPL), installs [`extras/warpt-power-daemon.service`](extras/warpt-power-daemon.service), and enables the service. Run `make install` first.
 
 ```sh
-sudo usermod -a -G powercap power-daemon
+sudo make install-linux-service
+systemctl status warpt-power-daemon
 ```
+
+To change settings, use `sudo systemctl edit warpt-power-daemon` and restart the service.
 
 ## Configuration
 

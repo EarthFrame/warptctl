@@ -1,12 +1,16 @@
 [Unit]
-Description=Power Daemon
+Description=Warpt Power Daemon
 After=network.target
 
 [Service]
-ExecStart=/usr/local/bin/power-daemon
+Type=simple
+User=warpt-power-daemon
+Group=warpt-power-daemon
+ExecStart=/usr/local/bin/warpt-power-daemon
 Restart=on-failure
 RestartSec=5
-Environment=POWER_DAEMON_ADDR=0.0.0.0:8080
+Environment=POWER_DAEMON_ADDR=127.0.0.1:8080
+Environment=POWER_DAEMON_MASK_HOSTNAME=true
 Environment=RUST_LOG=info
 SupplementaryGroups=powercap
 ProtectSystem=strict

@@ -1,7 +1,7 @@
 """
-Power Daemon Python Client
+Warpt Power Daemon Python Client
 
-Lightweight client for measuring energy consumption from power-daemon.
+Lightweight client for measuring energy consumption from warpt-power-daemon.
 """
 
 from .power_client import (

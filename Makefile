@@ -1,4 +1,4 @@
-.PHONY: help build release release-no-gpu test test-integration test-all lint fmt clean run pre-commit
+.PHONY: help build release release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service
 
 help:
 	@echo "Usage: make <target>"
@@ -6,6 +6,10 @@ help:
 	@echo "  build              Debug build (includes NVIDIA NVML by default)"
 	@echo "  release            Optimised build (includes NVIDIA NVML by default)"
 	@echo "  release-no-gpu     Optimised build without NVML (smaller binary)"
+	@echo "  install            Build (if needed) and install binary to $(PREFIX)/bin"
+	@echo "  install-linux-service  Install and enable systemd unit (Linux, requires install)"
+	@echo "  uninstall          Remove installed binary from $(PREFIX)/bin"
+	@echo "  uninstall-linux-service  Stop, disable, and remove systemd unit (Linux)"
 	@echo "  test               Run unit tests (cargo test)"
 	@echo "  test-integration   Run integration tests (requires curl)"
 	@echo "  test-all           Run all tests (unit + integration)"
@@ -52,6 +56,44 @@ pre-commit:
 
 run:
 	RUST_LOG=debug cargo run
+
+BINARY ?= target/release/warpt-power-daemon
+PREFIX ?= /usr/local
+
+install:
+ifeq ($(BINARY),target/release/warpt-power-daemon)
+	$(MAKE) release
+endif
+	sudo $(MAKE) install-bin BINARY='$(BINARY)'
+
+install-bin:
+	install -m 755 '$(BINARY)' '$(PREFIX)/bin/warpt-power-daemon'
+
+install-linux-service:
+	sudo $(MAKE) _install-linux-service
+
+_install-linux-service:
+	id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon
+	getent group powercap >/dev/null || groupadd powercap
+	usermod -aG powercap warpt-power-daemon
+	install -m 644 extras/warpt-power-daemon.service /etc/systemd/system/warpt-power-daemon.service
+	systemctl daemon-reload
+	systemctl enable --now warpt-power-daemon
+
+uninstall:
+	sudo $(MAKE) uninstall-bin
+
+uninstall-bin:
+	rm -f '$(PREFIX)/bin/warpt-power-daemon'
+
+uninstall-linux-service:
+	sudo $(MAKE) _uninstall-linux-service
+
+_uninstall-linux-service:
+	systemctl disable --now warpt-power-daemon 2>/dev/null || true
+	rm -f /etc/systemd/system/warpt-power-daemon.service
+	systemctl daemon-reload
+	id -u warpt-power-daemon >/dev/null 2>&1 && userdel warpt-power-daemon || true
 
 clean:
 	cargo clean

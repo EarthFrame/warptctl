@@ -73,7 +73,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let hostname = hostname();
 
     tracing::info!(
-        "power-daemon v{} starting on {} ({}/{})",
+        "warpt-power-daemon v{} starting on {} ({}/{})",
         env!("CARGO_PKG_VERSION"),
         hostname,
         std::env::consts::OS,

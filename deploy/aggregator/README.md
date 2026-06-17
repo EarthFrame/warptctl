@@ -1,6 +1,6 @@
 # Fleet power aggregator
 
-Service that polls `power-daemon` endpoints over Cloudflare Tunnel, aggregates power measurements, persists historical rollups, and provides a dashboard and HTTP API.
+Service that polls `warpt-power-daemon` endpoints over Cloudflare Tunnel, aggregates power measurements, persists historical rollups, and provides a dashboard and HTTP API.
 
 ## Architecture
 
@@ -61,11 +61,13 @@ Whitelist the **aggregator server's egress IP** in each node's `ALLOWED_IPS` ([d
 
 **Before going public:** **[Public deployment security](../SECURITY.md)** (required reading).
 
+**Access control (dashboard, partner API, collaborator tokens):** **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)**.
+
 Summary:
 
 - Whitelist aggregator egress on every node's `ALLOWED_IPS` — nodes are not for public scraping
 - Use opaque node IDs in `nodes.yaml`; never publish per-node URLs
-- Set `AGGREGATOR_API_TOKEN` if you need to restrict API access (Bearer auth)
+- Set `AGGREGATOR_API_TOKEN` if you need to restrict API access (Bearer auth) — see ACCESS-CONTROL.md for limitations with a public dashboard
 - Enable Cloudflare WAF on the aggregator hostname
 - Protect `TUNNEL_TOKEN` and `.env`; rotate tokens on leak or staff change
 
@@ -81,7 +83,7 @@ Summary:
 | `GET /api/v1/aggregate/history?granularity=hour&days=7` | Hourly series |
 | `GET /api/v1/aggregate/history?granularity=day&days=365` | Daily series |
 
-Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token>` on `/api/v1/*`.
+Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token>` on `/api/v1/*`. See **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** for collaborator issuance, rotation, and the public-dashboard caveat.
 
 ## Host migration
 

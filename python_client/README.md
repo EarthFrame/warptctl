@@ -1,6 +1,6 @@
 # Power Client for Python
 
-Lightweight Python client for measuring energy consumption from power-daemon.
+Lightweight Python client for measuring energy consumption from warpt-power-daemon.
 Designed for tracking energy of computational workflows like genomics pipelines,
 Nextflow runs, and batch jobs.
 
@@ -44,8 +44,8 @@ It outputs a human-readable summary to `stderr` and a machine-readable JSON obje
 ## Usage for Workload Tracking
 
 ```bash
-# Terminal 1: Ensure power-daemon is running
-sudo ./target/release/power-daemon
+# Terminal 1: Ensure warpt-power-daemon is running
+sudo ./target/release/warpt-power-daemon
 
 # Terminal 2: Check current power
 cd python_client
@@ -260,7 +260,7 @@ The client is designed to never use excessive disk space:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `POWER_DAEMON_URL` | `http://127.0.0.1:8080` | power-daemon endpoint |
+| `POWER_DAEMON_URL` | `http://127.0.0.1:8080` | warpt-power-daemon endpoint |
 | `POWER_RATE` | `0.12` | Default electricity rate ($/kWh) |
 
 ## CLI Reference
@@ -278,7 +278,7 @@ The client is designed to never use excessive disk space:
 
 ## Troubleshooting
 
-**"Cannot connect to power-daemon"**
+**"Cannot connect to warpt-power-daemon"**
 - Check daemon is running: `curl http://localhost:8080/public/v1/warpt/healthz`
 - Verify URL: `export POWER_DAEMON_URL=http://host:port`
 

@@ -53,7 +53,7 @@ def main():
                         help="Save full report to JSON file")
     parser.add_argument("--daemon-url",
                         default="http://127.0.0.1:8080",
-                        help="power-daemon URL")
+                        help="warpt-power-daemon URL")
     parser.add_argument("nextflow_args", nargs=argparse.REMAINDER,
                         help="Arguments to pass to nextflow (prefix with --)")
 
@@ -77,8 +77,8 @@ def main():
 
     except PowerClientError as e:
         print(f"Error: {e}", file=sys.stderr)
-        print("\nIs power-daemon running? Try:", file=sys.stderr)
-        print("  sudo ./target/release/power-daemon", file=sys.stderr)
+        print("\nIs warpt-power-daemon running? Try:", file=sys.stderr)
+        print("  sudo ./target/release/warpt-power-daemon", file=sys.stderr)
         sys.exit(1)
 
     # Build nextflow command

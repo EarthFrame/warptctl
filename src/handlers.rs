@@ -66,7 +66,7 @@ pub async fn get_about(State(state): State<SharedState>) -> Result<Json<AboutRes
     let uptime = now().saturating_sub(s.daemon.start_time);
     Ok(Json(AboutResponse {
         daemon: DaemonInfo {
-            name: "power-daemon".into(),
+            name: "warpt-power-daemon".into(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             hostname: if s.daemon.mask_hostname {
                 None

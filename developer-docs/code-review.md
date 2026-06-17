@@ -1,6 +1,6 @@
-# Code Review & Roadmap: power-daemon
+# Code Review & Roadmap: warpt-power-daemon
 
-This document tracks the evolution of the `power-daemon`, summarizing completed architectural fixes and outlining the remaining roadmap for accuracy and platform parity.
+This document tracks the evolution of the `warpt-power-daemon`, summarizing completed architectural fixes and outlining the remaining roadmap for accuracy and platform parity.
 
 ## 1. Completed Improvements
 

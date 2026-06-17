@@ -1,25 +1,27 @@
 # Daemon edge proxy
 
-Docker Compose configuration that places nginx (rate limiting and IP filtering) and Cloudflare Tunnel in front of a `power-daemon` instance running on the host. The host does not accept inbound connections; traffic enters through the tunnel.
+Docker Compose configuration that places nginx (rate limiting and IP filtering) and Cloudflare Tunnel in front of a `warpt-power-daemon` instance running on the host. The host does not accept inbound connections; traffic enters through the tunnel.
 
 ## Security
 
-Review [Public deployment security](SECURITY.md) before deploying to production.
+Review [Public deployment security](../SECURITY.md) before deploying to production.
+
+**Who may reach node APIs:** **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** (aggregator-only via `ALLOWED_IPS`; multiple aggregator egress IPs: comma-separated list).
 
 Quick rules:
 
 - Never leave `ALLOWED_IPS` empty on the public internet
-- Bind `power-daemon` to `127.0.0.1` only; set `POWER_DAEMON_MASK_HOSTNAME=true`
+- Bind `warpt-power-daemon` to `127.0.0.1` only; set `POWER_DAEMON_MASK_HOSTNAME=true`
 - Treat `TUNNEL_TOKEN` like a password; never commit `.env`
 
 ---
 
 ## Prerequisites
 
-1. **power-daemon on the host** (not in Docker — needs RAPL/NVML access):
+1. **warpt-power-daemon on the host** (not in Docker — needs RAPL/NVML access):
 
    ```sh
-   POWER_DAEMON_ADDR=127.0.0.1:8080 POWER_DAEMON_MASK_HOSTNAME=true ./target/release/power-daemon
+   POWER_DAEMON_ADDR=127.0.0.1:8080 POWER_DAEMON_MASK_HOSTNAME=true ./target/release/warpt-power-daemon
    ```
 
 2. **Cloudflare Tunnel** — see **[Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md)** for how to get `TUNNEL_TOKEN` (dashboard, CLI, or API). Summary:
@@ -74,16 +76,16 @@ curl -s https://node1.example.com/public/v1/warpt/power/metrics | jq .total.watt
 ## Architecture
 
 ```
-Internet → Cloudflare → cloudflared → nginx → host:8080 (power-daemon)
+Internet → Cloudflare → cloudflared → nginx → host:8080 (warpt-power-daemon)
 ```
 
 Only `/public/v1/warpt/*` is proxied; all other paths return 404.
 
 ## Security
 
-See **[Public deployment security](../SECURITY.md)** for the full production checklist. Critical items for this stack:
+See **[Public deployment security](../SECURITY.md)** for the full production checklist and **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** for who may reach node APIs. Critical items for this stack:
 
-- **`ALLOWED_IPS`** — whitelist aggregator egress IP only; empty allowlist is dev-only
+- **`ALLOWED_IPS`** — whitelist aggregator egress IP(s) only; comma-separate multiple aggregators; empty allowlist is dev-only
 - **`RATE_LIMIT_RPS`** — tune to poll interval; blocks scraping and abuse
 - **Path filter** — Prometheus, `/docs`, and OpenAPI are not exposed
 - **Denylist** — `denylist/deny.conf` for emergency IP blocks

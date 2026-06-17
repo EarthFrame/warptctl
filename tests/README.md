@@ -1,6 +1,6 @@
-# Integration Tests for power-daemon
+# Integration Tests for warpt-power-daemon
 
-This directory contains shell-based integration tests that verify the power-daemon HTTP API functionality against a running instance.
+This directory contains shell-based integration tests that verify the warpt-power-daemon HTTP API functionality against a running instance.
 
 ## Prerequisites
 

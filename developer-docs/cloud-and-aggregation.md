@@ -1,26 +1,26 @@
 # Cloud Deployment & Unified Aggregation Design
 
-This document outlines the strategy for deploying `power-daemon` in cloud environments (AWS, GCP) and the design for a centralized aggregation dashboard for multi-node monitoring.
+This document outlines the strategy for deploying `warpt-power-daemon` in cloud environments (AWS, GCP) and the design for a centralized aggregation dashboard for multi-node monitoring.
 
 ## 1. Cloud VM Deployment Guide (AWS/GCP)
 
 Deploying power measurement in virtualized environments presents unique challenges because hardware access is often restricted by the hypervisor.
 
 ### 1.1 Hardware Access & Limitations
-- **AWS (Bare Metal)**: On `.metal` instances (e.g., `c5.metal`, `p3dn.24xlarge`), `power-daemon` works exactly as it does on-prem. You have full access to RAPL counters and NVML.
+- **AWS (Bare Metal)**: On `.metal` instances (e.g., `c5.metal`, `p3dn.24xlarge`), `warpt-power-daemon` works exactly as it does on-prem. You have full access to RAPL counters and NVML.
 - **AWS/GCP (Virtualized)**:
-    - **CPU (RAPL)**: Most hypervisors do not pass through RAPL counters to guests. `power-daemon` will fall back to `ram_estimate` or report 0W if no other sources are found.
+    - **CPU (RAPL)**: Most hypervisors do not pass through RAPL counters to guests. `warpt-power-daemon` will fall back to `ram_estimate` or report 0W if no other sources are found.
     - **GPU (NVML)**: If a GPU is attached via PCI pass-through (common in ML instances), `nvml` usually works perfectly and provides accurate power readings for the specific GPU assigned to the VM.
 - **Recommendation**: For standard VMs without GPU, use the `POWER_DAEMON_TEST_MODE=true` for development, or rely on the `ram_estimate` fallback. We are investigating a "Cloud Metadata" reader that could pull power usage from CloudWatch/Stackdriver APIs if available.
 
 ### 1.2 Docker & Nextflow Integration
-To measure power inside a container, the container needs access to the host's `power-daemon` API.
+To measure power inside a container, the container needs access to the host's `warpt-power-daemon` API.
 
 #### Docker Setup
 Run the daemon on the host, then pass the host IP to the container:
 ```bash
 # On the host
-POWER_DAEMON_ADDR=0.0.0.0:8080 ./power-daemon
+POWER_DAEMON_ADDR=0.0.0.0:8080 ./warpt-power-daemon
 
 # In the container
 docker run -e POWER_DAEMON_URL=http://172.17.0.1:8080 my-image powermeasure bwa mem ...

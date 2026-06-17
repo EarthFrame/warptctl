@@ -19,10 +19,10 @@ On Linux, integration tests execute against the musl release binary rather than 
 
 | Artifact | Target |
 |----------|--------|
-| `power-daemon-linux-amd64` | `x86_64-unknown-linux-musl` |
-| `power-daemon-macos-arm64` | `aarch64-apple-darwin` |
-| `power-daemon-macos-amd64` | `x86_64-apple-darwin` |
-| `power-daemon-windows-amd64.exe` | `x86_64-pc-windows-msvc` |
+| `warpt-power-daemon-linux-amd64` | `x86_64-unknown-linux-musl` |
+| `warpt-power-daemon-macos-arm64` | `aarch64-apple-darwin` |
+| `warpt-power-daemon-macos-amd64` | `x86_64-apple-darwin` |
+| `warpt-power-daemon-windows-amd64.exe` | `x86_64-pc-windows-msvc` |
 
 Release artifacts include NVIDIA NVML support (loaded from the host driver at runtime). On machines without an NVIDIA GPU or driver, NVML is skipped at startup with an informational log line.
 

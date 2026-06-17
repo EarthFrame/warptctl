@@ -31,7 +31,7 @@ jobs:
 
       - name: Integration tests
         run: |
-          BINARY="target/x86_64-unknown-linux-musl/release/power-daemon"
+          BINARY="target/x86_64-unknown-linux-musl/release/warpt-power-daemon"
           chmod +x "$BINARY"
           POWER_DAEMON_TEST_MODE=true POWER_DAEMON_ADDR=127.0.0.1:8080 "$BINARY" &
           DAEMON_PID=$!
@@ -49,13 +49,13 @@ jobs:
         run: |
           mkdir -p dist
           install -m 755 \
-            target/x86_64-unknown-linux-musl/release/power-daemon \
-            dist/power-daemon-linux-amd64
+            target/x86_64-unknown-linux-musl/release/warpt-power-daemon \
+            dist/warpt-power-daemon-linux-amd64
 
       - uses: actions/upload-artifact@v4
         with:
-          name: power-daemon-linux-amd64
-          path: dist/power-daemon-linux-amd64
+          name: warpt-power-daemon-linux-amd64
+          path: dist/warpt-power-daemon-linux-amd64
           if-no-files-found: error
 
   macos:
@@ -81,19 +81,19 @@ jobs:
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          install -m 755 target/aarch64-apple-darwin/release/power-daemon dist/power-daemon-macos-arm64
-          install -m 755 target/x86_64-apple-darwin/release/power-daemon dist/power-daemon-macos-amd64
+          install -m 755 target/aarch64-apple-darwin/release/warpt-power-daemon dist/warpt-power-daemon-macos-arm64
+          install -m 755 target/x86_64-apple-darwin/release/warpt-power-daemon dist/warpt-power-daemon-macos-amd64
 
       - uses: actions/upload-artifact@v4
         with:
-          name: power-daemon-macos-arm64
-          path: dist/power-daemon-macos-arm64
+          name: warpt-power-daemon-macos-arm64
+          path: dist/warpt-power-daemon-macos-arm64
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
-          name: power-daemon-macos-amd64
-          path: dist/power-daemon-macos-amd64
+          name: warpt-power-daemon-macos-amd64
+          path: dist/warpt-power-daemon-macos-amd64
           if-no-files-found: error
 
   windows:
@@ -118,10 +118,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/power-daemon.exe dist/power-daemon-windows-amd64.exe
+          cp target/x86_64-pc-windows-msvc/release/warpt-power-daemon.exe dist/warpt-power-daemon-windows-amd64.exe
 
       - uses: actions/upload-artifact@v4
         with:
-          name: power-daemon-windows-amd64
-          path: dist/power-daemon-windows-amd64.exe
+          name: warpt-power-daemon-windows-amd64
+          path: dist/warpt-power-daemon-windows-amd64.exe
           if-no-files-found: error

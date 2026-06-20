@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from aggregator.api.routes import router as api_router
+from aggregator.api.routes import public_router, router as api_router
 from aggregator.collector_loop import CollectorLoop
 from aggregator.config import Settings, load_nodes
 from aggregator.persistence import PersistenceManager
@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
     app.state.persistence = persistence
 
     nodes = load_nodes(settings)
+    app.state.nodes_file = nodes
     collector = CollectorLoop(nodes, persistence)
     app.state.collector = collector
     await collector.start()
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if static_dir.exists():
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
+    app.include_router(public_router)
     app.include_router(api_router)
 
     @app.get("/", response_class=HTMLResponse)

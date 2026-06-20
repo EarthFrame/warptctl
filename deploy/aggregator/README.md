@@ -2,6 +2,41 @@
 
 Service that polls `warpt-power-daemon` endpoints over Cloudflare Tunnel, aggregates power measurements, persists historical rollups, and provides a dashboard and HTTP API.
 
+## Quick start
+
+```sh
+cd deploy/aggregator
+./setup.sh
+```
+
+Edit two files:
+
+1. **`config/nodes.yaml`** — your machines (one entry each):
+
+```yaml
+nodes:
+  - id: gpu-01
+    name: Lab GPU server
+    description: 8×A100, rack A
+    url: https://node1.example.com
+```
+
+2. **`.env`** — secrets only:
+
+```sh
+TUNNEL_TOKEN=eyJh...          # see ../CLOUDFLARE-TUNNEL.md
+AGGREGATOR_API_TOKEN=          # optional: openssl rand -base64 32
+```
+
+On **every measurement node**, set `ALLOWED_IPS` in `deploy/daemon-edge/.env` to this host's egress IP (`setup.sh` prints it). That is what keeps nodes private while the dashboard stays public.
+
+```sh
+docker compose up -d --build
+./verify-fleet.sh
+```
+
+Open the dashboard at your Cloudflare hostname (e.g. `https://power.example.com`).
+
 ## Architecture
 
 ```
@@ -18,21 +53,51 @@ Internet → Cloudflare → cloudflared → nginx → FastAPI aggregator
 - `rollups/*/_open.json` — in-progress bucket only
 - `aggregator.db` — operational state only (no history tables)
 
-## Quick start
+## Node configuration
 
-See **[Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md)** for obtaining `TUNNEL_TOKEN` (dashboard, `cloudflared` CLI, or API).
+`config/nodes.yaml` is the fleet registry. Each node needs:
 
-```sh
-cd deploy/aggregator
-cp .env.example .env
-cp config/nodes.yaml.example config/nodes.yaml
-# Edit config/nodes.yaml with tunnel URLs for each node
-# Edit .env: TUNNEL_TOKEN, AGGREGATOR_PUBLIC_HOSTNAME
+| Field | Required | Description |
+|-------|----------|-------------|
+| `id` | yes | Stable opaque key (used in history; avoid real hostnames) |
+| `name` | no | Label on the dashboard (defaults to `id`) |
+| `description` | no | Short note — hardware, location, owner, etc. |
+| `url` | yes | `https://` tunnel hostname for that node's daemon-edge |
 
-docker compose up -d --build
-```
+See `config/nodes.yaml.example` for a 5-node template (add up to 7+ as needed).
 
-Local development (no Docker):
+`poll_interval_seconds` defaults to `60` and can be overridden with `AGGREGATOR_POLL_INTERVAL_SECONDS` in `.env`.
+
+## Security
+
+**Before going public:** **[Public deployment security](../SECURITY.md)** (required reading).
+
+**Access control:** **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)**.
+
+Summary:
+
+- Whitelist aggregator egress on every node's `ALLOWED_IPS` — nodes are not for public scraping
+- Use opaque node IDs; `name`/`description` are for your dashboard only
+- Set `AGGREGATOR_API_TOKEN` to gate the partner API (`/api/v1/*`); the dashboard uses `/api/v1/public/*` and stays public
+- Enable Cloudflare WAF on the aggregator hostname
+- Protect `TUNNEL_TOKEN` and `.env`; rotate tokens on leak or staff change
+
+---
+
+## API
+
+| Endpoint | Auth | Description |
+|----------|------|-------------|
+| `GET /` | — | Dashboard |
+| `GET /api/v1/public/healthz` | — | `ok`, `degraded`, or `recovering` |
+| `GET /api/v1/public/aggregate/now` | — | Fleet watts and per-node status |
+| `GET /api/v1/public/aggregate/history` | — | Hourly or daily series |
+| `GET /api/v1/public/nodes` | — | Configured fleet registry |
+| `GET /api/v1/*` | Bearer (if token set) | Same data for programmatic access |
+
+Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token>` on `/api/v1/*`.
+
+## Local development (no Docker)
 
 ```sh
 cd deploy/aggregator/app
@@ -42,49 +107,6 @@ AGGREGATOR_NODES_CONFIG=../config/nodes.yaml \
 python -m aggregator
 ```
 
-## Node configuration
-
-```yaml
-nodes:
-  - id: rack-a-01
-    url: https://node1.example.com
-  - id: rack-b-02
-    url: https://node2.example.com
-poll_interval_seconds: 60
-```
-
-Use stable `id` values — never expose raw hostnames. Each `url` is the public tunnel hostname for that node's daemon edge stack.
-
-Whitelist the **aggregator server's egress IP** in each node's `ALLOWED_IPS` ([daemon-edge README](../daemon-edge/README.md)).
-
-## Security
-
-**Before going public:** **[Public deployment security](../SECURITY.md)** (required reading).
-
-**Access control (dashboard, partner API, collaborator tokens):** **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)**.
-
-Summary:
-
-- Whitelist aggregator egress on every node's `ALLOWED_IPS` — nodes are not for public scraping
-- Use opaque node IDs in `nodes.yaml`; never publish per-node URLs
-- Set `AGGREGATOR_API_TOKEN` if you need to restrict API access (Bearer auth) — see ACCESS-CONTROL.md for limitations with a public dashboard
-- Enable Cloudflare WAF on the aggregator hostname
-- Protect `TUNNEL_TOKEN` and `.env`; rotate tokens on leak or staff change
-
----
-
-## API
-
-| Endpoint | Description |
-|----------|-------------|
-| `GET /` | Dashboard |
-| `GET /api/v1/healthz` | `ok`, `degraded`, or `recovering` |
-| `GET /api/v1/aggregate/now` | Current fleet watts and per-node status |
-| `GET /api/v1/aggregate/history?granularity=hour&days=7` | Hourly series |
-| `GET /api/v1/aggregate/history?granularity=day&days=365` | Daily series |
-
-Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token>` on `/api/v1/*`. See **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** for collaborator issuance, rotation, and the public-dashboard caveat.
-
 ## Host migration
 
 1. `docker compose stop aggregator` (seals buckets, flushes data)
@@ -92,16 +114,7 @@ Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token
 3. Copy `config/nodes.yaml` and `.env`
 4. `docker compose up -d`
 
-Historical data lives in `rollups/` and `events.jsonl` — copy the entire data directory.
-
-## Persistence and recovery
-
-- Every poll is appended to `events.jsonl` with `fsync` before SQLite is updated
-- Hourly/daily aggregates are written to **separate immutable files** per bucket
-- On startup: validate JSONL tail, quarantine corrupt rollup files, replay unindexed events
-- If `aggregator.db` fails integrity check, it is recreated from JSONL + rollup files
-
-Run tests:
+## Tests
 
 ```sh
 cd deploy/aggregator/app
@@ -113,8 +126,9 @@ pytest -v
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AGGREGATOR_DATA_DIR` | `/data` | Data directory |
-| `AGGREGATOR_NODES_CONFIG` | `/config/nodes.yaml` | Node list |
-| `AGGREGATOR_API_TOKEN` | — | Optional API auth |
+| `TUNNEL_TOKEN` | — | Cloudflare tunnel run token |
+| `AGGREGATOR_PUBLIC_HOSTNAME` | — | Docs only — tunnel ingress hostname |
+| `AGGREGATOR_API_TOKEN` | — | Optional partner API auth |
+| `AGGREGATOR_PROTECT_DASHBOARD` | `false` | Lock dashboard behind token |
 | `AGGREGATOR_POLL_INTERVAL_SECONDS` | `60` | Poll interval |
-| `TUNNEL_TOKEN` | — | Cloudflare tunnel run token — see [Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md) |
+| `RATE_LIMIT_RPS` / `RATE_LIMIT_BURST` | `30` / `60` | nginx rate limits |

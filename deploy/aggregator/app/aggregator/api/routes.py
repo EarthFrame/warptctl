@@ -5,13 +5,14 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 
 from aggregator.auth import AuthDep
+from aggregator.config import NodesFile, node_metadata_map
 from aggregator.rollup import load_history
 
+public_router = APIRouter(prefix="/api/v1/public")
 router = APIRouter(prefix="/api/v1", dependencies=[AuthDep])
 
 
-@router.get("/healthz")
-def healthz(request: Request) -> dict[str, Any]:
+def _healthz(request: Request) -> dict[str, Any]:
     pm = request.app.state.persistence
     return {
         "status": pm.health.status,
@@ -19,34 +20,70 @@ def healthz(request: Request) -> dict[str, Any]:
     }
 
 
-@router.get("/aggregate/now")
-def aggregate_now(request: Request) -> dict[str, Any]:
+def _aggregate_now(request: Request) -> dict[str, Any]:
     pm = request.app.state.persistence
-    nodes = pm.db.list_node_status()
-    total_watts = sum(n["watts"] or 0 for n in nodes if n["reachable"])
-    active = sum(1 for n in nodes if n["reachable"])
+    nodes_file: NodesFile = request.app.state.nodes_file
+    meta = node_metadata_map(nodes_file)
+    status_by_id = {n["node_id"]: n for n in pm.db.list_node_status()}
+
+    nodes_out = []
+    for node in nodes_file.nodes:
+        status = status_by_id.get(node.id)
+        if status:
+            nodes_out.append(
+                {
+                    "id": node.id,
+                    "name": node.display_name,
+                    "description": node.description,
+                    "reachable": bool(status["reachable"]),
+                    "watts": status["watts"],
+                    "last_seen": status["last_seen"],
+                    "error": status["last_error"],
+                }
+            )
+        else:
+            nodes_out.append(
+                {
+                    "id": node.id,
+                    "name": node.display_name,
+                    "description": node.description,
+                    "reachable": False,
+                    "watts": None,
+                    "last_seen": None,
+                    "error": "not polled yet",
+                }
+            )
+
+    # Include stale DB rows for removed nodes (history continuity)
+    for node_id, status in status_by_id.items():
+        if node_id in meta:
+            continue
+        nodes_out.append(
+            {
+                "id": node_id,
+                "name": node_id,
+                "description": None,
+                "reachable": bool(status["reachable"]),
+                "watts": status["watts"],
+                "last_seen": status["last_seen"],
+                "error": status["last_error"],
+            }
+        )
+
+    total_watts = sum(n["watts"] or 0 for n in nodes_out if n["reachable"])
+    active = sum(1 for n in nodes_out if n["reachable"])
     return {
         "total_watts": total_watts,
         "active_nodes": active,
-        "total_nodes": len(nodes),
-        "nodes": [
-            {
-                "id": n["node_id"],
-                "reachable": bool(n["reachable"]),
-                "watts": n["watts"],
-                "last_seen": n["last_seen"],
-                "error": n["last_error"],
-            }
-            for n in nodes
-        ],
+        "total_nodes": len(nodes_out),
+        "nodes": nodes_out,
     }
 
 
-@router.get("/aggregate/history")
-def aggregate_history(
+def _aggregate_history(
     request: Request,
-    granularity: str = Query("hour", pattern="^(hour|day)$"),
-    days: int = Query(7, ge=1, le=366),
+    granularity: str,
+    days: int,
 ) -> dict[str, Any]:
     pm = request.app.state.persistence
     settings = request.app.state.settings
@@ -71,3 +108,67 @@ def aggregate_history(
         "days": days,
         "points": series,
     }
+
+
+def _list_nodes(request: Request) -> dict[str, Any]:
+    nodes_file: NodesFile = request.app.state.nodes_file
+    return {
+        "poll_interval_seconds": nodes_file.poll_interval_seconds,
+        "nodes": [
+            {
+                "id": node.id,
+                "name": node.display_name,
+                "description": node.description,
+                "url": node.url,
+            }
+            for node in nodes_file.nodes
+        ],
+    }
+
+
+@public_router.get("/healthz")
+def public_healthz(request: Request) -> dict[str, Any]:
+    return _healthz(request)
+
+
+@public_router.get("/aggregate/now")
+def public_aggregate_now(request: Request) -> dict[str, Any]:
+    return _aggregate_now(request)
+
+
+@public_router.get("/aggregate/history")
+def public_aggregate_history(
+    request: Request,
+    granularity: str = Query("hour", pattern="^(hour|day)$"),
+    days: int = Query(7, ge=1, le=366),
+) -> dict[str, Any]:
+    return _aggregate_history(request, granularity, days)
+
+
+@public_router.get("/nodes")
+def public_list_nodes(request: Request) -> dict[str, Any]:
+    return _list_nodes(request)
+
+
+@router.get("/healthz")
+def healthz(request: Request) -> dict[str, Any]:
+    return _healthz(request)
+
+
+@router.get("/aggregate/now")
+def aggregate_now(request: Request) -> dict[str, Any]:
+    return _aggregate_now(request)
+
+
+@router.get("/aggregate/history")
+def aggregate_history(
+    request: Request,
+    granularity: str = Query("hour", pattern="^(hour|day)$"),
+    days: int = Query(7, ge=1, le=366),
+) -> dict[str, Any]:
+    return _aggregate_history(request, granularity, days)
+
+
+@router.get("/nodes")
+def list_nodes(request: Request) -> dict[str, Any]:
+    return _list_nodes(request)

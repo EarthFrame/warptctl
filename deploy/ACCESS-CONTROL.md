@@ -122,23 +122,17 @@ When `AGGREGATOR_API_TOKEN` is set in [auth.py](aggregator/app/aggregator/auth.p
 | Configuration | Dashboard | API | Use when |
 |---------------|-----------|-----|----------|
 | No `AGGREGATOR_API_TOKEN` | Public | Public | Transparency-first; rely on WAF + rate limits for abuse |
-| Token set, `AGGREGATOR_PROTECT_DASHBOARD=false` | Broken | Token required | Do not use in production |
+| Token set, `AGGREGATOR_PROTECT_DASHBOARD=false` | Public | Token required | Recommended: dashboard uses `/api/v1/public/*` |
 | Token set, `AGGREGATOR_PROTECT_DASHBOARD=true` | Token required | Token required | Private dashboard + API (not public transparency) |
 
-Until the target design below is implemented, a **public dashboard with a token-gated partner API** requires leaving `AGGREGATOR_API_TOKEN` unset and accepting a public API, or locking everything behind a single shared token.
-
-### Target design (not yet implemented)
-
-The recommended fix is a route split:
+### Route split (implemented)
 
 | Path prefix | Auth | Consumer |
 |-------------|------|----------|
 | `/api/v1/public/*` | None | Dashboard browser fetches only |
-| `/api/v1/*` | Bearer required | Collaborator scripts and integrations |
+| `/api/v1/*` | Bearer required (when token set) | Collaborator scripts and integrations |
 
-Same JSON responses on both prefixes. Multi-token support (see below) applies only to `/api/v1/*`.
-
-See [Appendix: future implementation](#appendix-future-implementation-not-yet-built) for the planned code changes.
+Same JSON responses on both prefixes.
 
 ---
 

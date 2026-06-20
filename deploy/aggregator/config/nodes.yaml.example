@@ -1,6 +1,43 @@
-nodes:
-  - id: rack-a-01
-    url: https://node1.example.com
-  - id: rack-b-02
-    url: https://node2.example.com
+# Fleet node registry — one entry per measurement machine.
+#
+# id:          stable key used in history (short, opaque; avoid real hostnames)
+# name:        label on the dashboard
+# description: optional note (hardware, location, owner, etc.)
+# url:         https://<that machine's tunnel hostname>  (no path)
+
 poll_interval_seconds: 60
+
+nodes:
+  - id: gpu-01
+    name: Lab GPU server
+    description: 8×A100, rack A
+    url: https://node1.example.com
+
+  - id: gpu-02
+    name: Lab GPU server 2
+    description: 8×H100, rack B
+    url: https://node2.example.com
+
+  - id: workstation-01
+    name: Dev workstation
+    description: Daily driver
+    url: https://node3.example.com
+
+  - id: jetson-01
+    name: Edge Jetson
+    description: Field prototype box
+    url: https://node4.example.com
+
+  - id: mac-01
+    name: Mac Studio
+    description: Apple Silicon dev machine
+    url: https://node5.example.com
+
+  # - id: spare-06
+  #   name: Spare node
+  #   description: Uncomment when ready
+  #   url: https://node6.example.com
+
+  # - id: spare-07
+  #   name: Spare node 2
+  #   url: https://node7.example.com

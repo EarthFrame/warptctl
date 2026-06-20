@@ -58,6 +58,9 @@ main {
   .pane-now {
     grid-column: 1 / -1;
   }
+  .pane-nodes {
+    grid-column: 1 / -1;
+  }
 }
 
 .pane {
@@ -123,4 +126,46 @@ footer {
   padding: 1rem;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.node-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.node-table th {
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.node-table td {
+  padding: 0.65rem 0.75rem 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.node-table tr:last-child td {
+  border-bottom: none;
+}
+
+.node-table .node-id {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.node-table .muted {
+  color: var(--muted);
 }

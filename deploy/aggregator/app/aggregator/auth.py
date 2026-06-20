@@ -12,6 +12,8 @@ def optional_bearer_auth(request: Request) -> None:
     path = request.url.path
     if path == "/" and not protect_dashboard:
         return
+    if path.startswith("/api/v1/public"):
+        return
     if not path.startswith("/api/v1"):
         return
     auth = request.headers.get("Authorization", "")

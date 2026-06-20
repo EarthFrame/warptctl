@@ -11,6 +11,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class NodeConfig(BaseModel):
     id: str
     url: str
+    name: str | None = None
+    description: str | None = None
+
+    @property
+    def display_name(self) -> str:
+        return self.name or self.id
 
 
 class NodesFile(BaseModel):
@@ -31,6 +37,10 @@ class Settings(BaseSettings):
     hourly_retention_days: int = 7
     daily_retention_days: int = 365
     snapshot_interval_hours: int = 6
+
+
+def node_metadata_map(nodes_file: NodesFile) -> dict[str, NodeConfig]:
+    return {node.id: node for node in nodes_file.nodes}
 
 
 def load_nodes(settings: Settings) -> NodesFile:

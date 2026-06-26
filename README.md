@@ -73,6 +73,7 @@ cargo build --release --target aarch64-apple-darwin
 
 ```sh
 sudo make install-linux-service
+make check-install
 systemctl status warpt-power-daemon
 ```
 

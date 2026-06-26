@@ -20,10 +20,10 @@ To measure power inside a container, the container needs access to the host's `w
 Run the daemon on the host, then pass the host IP to the container:
 ```bash
 # On the host
-POWER_DAEMON_ADDR=0.0.0.0:8080 ./warpt-power-daemon
+POWER_DAEMON_ADDR=0.0.0.0:8088 ./warpt-power-daemon
 
 # In the container
-docker run -e POWER_DAEMON_URL=http://172.17.0.1:8080 my-image powermeasure bwa mem ...
+docker run -e POWER_DAEMON_URL=http://172.17.0.1:8088 my-image powermeasure bwa mem ...
 ```
 
 #### Nextflow Integration

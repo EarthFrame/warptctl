@@ -13,8 +13,8 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Test configuration
-# Default to 127.0.0.1:8080 if not specified
-TEST_ADDR="${POWER_DAEMON_ADDR:-127.0.0.1:8080}"
+# Default to 127.0.0.1:8088 if not specified
+TEST_ADDR="${POWER_DAEMON_ADDR:-127.0.0.1:8088}"
 BASE_URL="http://${TEST_ADDR}/public/v1/warpt"
 TIMEOUT_SECS=5
 

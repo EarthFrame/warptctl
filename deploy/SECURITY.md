@@ -254,7 +254,7 @@ When using the Cloudflare API ([CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md)):
 ### warpt-power-daemon
 
 ```sh
-POWER_DAEMON_ADDR=127.0.0.1:8080 \
+POWER_DAEMON_ADDR=127.0.0.1:8088 \
 POWER_DAEMON_MASK_HOSTNAME=true \
 ./target/release/warpt-power-daemon
 ```
@@ -366,7 +366,7 @@ The per-node API returns power metrics only, but combined with DNS or hostnames 
 | Setting | Development | Production |
 |---------|-------------|------------|
 | `ALLOWED_IPS` | Empty (allow all) OK on isolated network | **Required** |
-| `POWER_DAEMON_ADDR` | `127.0.0.1:8080` | `127.0.0.1:8080` |
+| `POWER_DAEMON_ADDR` | `127.0.0.1:8088` | `127.0.0.1:8088` |
 | `AGGREGATOR_API_TOKEN` | Unset OK | Set if API abuse is a concern |
 | Tunnel on internet | Optional | Required |
 | Cloudflare WAF | Optional | **Enabled** |

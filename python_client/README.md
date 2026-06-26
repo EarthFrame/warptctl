@@ -35,7 +35,7 @@ The `powermeasure` command is designed for use in Docker containers, Nextflow sc
 powermeasure bwa mem ref.fa reads.fq > aligned.sam
 
 # Inside a Docker container (pointing to host daemon)
-docker run -e POWER_DAEMON_URL=http://172.17.0.1:8080 my-image \
+docker run -e POWER_DAEMON_URL=http://172.17.0.1:8088 my-image \
   powermeasure python training.py
 ```
 
@@ -112,7 +112,7 @@ python analyze_results.py
 from power_client import PowerClient, PowerMonitor
 
 # Simple queries
-client = PowerClient("http://127.0.0.1:8080")
+client = PowerClient("http://127.0.0.1:8088")
 print(f"Current: {client.watts():.1f} watts")
 print(f"Total kWh: {client.kwh_since_reset():.6f}")
 
@@ -260,7 +260,7 @@ The client is designed to never use excessive disk space:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `POWER_DAEMON_URL` | `http://127.0.0.1:8080` | warpt-power-daemon endpoint |
+| `POWER_DAEMON_URL` | `http://127.0.0.1:8088` | warpt-power-daemon endpoint |
 | `POWER_RATE` | `0.12` | Default electricity rate ($/kWh) |
 
 ## CLI Reference
@@ -279,7 +279,7 @@ The client is designed to never use excessive disk space:
 ## Troubleshooting
 
 **"Cannot connect to warpt-power-daemon"**
-- Check daemon is running: `curl http://localhost:8080/public/v1/warpt/healthz`
+- Check daemon is running: `curl http://localhost:8088/public/v1/warpt/healthz`
 - Verify URL: `export POWER_DAEMON_URL=http://host:port`
 
 **Session not found after restart**

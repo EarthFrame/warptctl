@@ -1,6 +1,8 @@
 services:
   aggregator:
-    build: .
+    build:
+      context: ./app
+      dockerfile: ../Dockerfile
     restart: unless-stopped
     environment:
       AGGREGATOR_DATA_DIR: /data

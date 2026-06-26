@@ -54,7 +54,7 @@ class PowerClient:
     JOULES_PER_KWH = 3_600_000.0
     JOULES_PER_WH = 3_600.0
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8080"):
+    def __init__(self, base_url: str = "http://127.0.0.1:8088"):
         self.base_url = base_url.rstrip("/")
         self._endpoint = f"{self.base_url}/public/v1/warpt/power/metrics"
         self._cache_dir = Path.home() / ".cache" / "power-client"
@@ -328,8 +328,8 @@ Examples:
     )
     parser.add_argument(
         "--daemon-url",
-        default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8080"),
-        help="warpt-power-daemon URL (default: http://127.0.0.1:8080)"
+        default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8088"),
+        help="warpt-power-daemon URL (default: http://127.0.0.1:8088)"
     )
     parser.add_argument(
         "--rate",
@@ -467,8 +467,8 @@ Example:
     )
     parser.add_argument(
         "--daemon-url",
-        default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8080"),
-        help="warpt-power-daemon URL (default: http://127.0.0.1:8080)"
+        default=os.environ.get("POWER_DAEMON_URL", "http://127.0.0.1:8088"),
+        help="warpt-power-daemon URL (default: http://127.0.0.1:8088)"
     )
     parser.add_argument(
         "--rate",

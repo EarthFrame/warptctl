@@ -56,7 +56,22 @@ def test_healthz_and_now(tmp_path):
 
         r = client.get("/")
         assert r.status_code == 200
-        assert "Fleet Power Usage" in r.text
+        assert "Server Power Dashboard" in r.text
+
+
+def test_dashboard_org_name(tmp_path):
+    nodes_path = tmp_path / "nodes.yaml"
+    _write_nodes(nodes_path)
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=nodes_path,
+        org_name="TestOrg",
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        r = client.get("/")
+        assert r.status_code == 200
+        assert "TestOrg" in r.text
 
 
 def test_public_routes_work_without_token(tmp_path):

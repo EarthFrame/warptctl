@@ -33,7 +33,7 @@ test:
 
 test-integration:
 	@echo "Running integration tests against a running daemon..."
-	@echo "Default: 127.0.0.1:8080 (override with POWER_DAEMON_ADDR)"
+	@echo "Default: 127.0.0.1:8088 (override with POWER_DAEMON_ADDR)"
 	cd tests && ./integration_test.sh
 
 test-python:

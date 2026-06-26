@@ -131,4 +131,5 @@ pytest -v
 | `AGGREGATOR_API_TOKEN` | — | Optional partner API auth |
 | `AGGREGATOR_PROTECT_DASHBOARD` | `false` | Lock dashboard behind token |
 | `AGGREGATOR_POLL_INTERVAL_SECONDS` | `60` | Poll interval |
+| `AGGREGATOR_ORG_NAME` | `EarthFrame` | Organization name in dashboard header |
 | `RATE_LIMIT_RPS` / `RATE_LIMIT_BURST` | `30` / `60` | nginx rate limits |

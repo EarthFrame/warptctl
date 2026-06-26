@@ -53,9 +53,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     async def dashboard(request: Request):
+        nodes_file = getattr(request.app.state, "nodes_file", None)
+        poll_interval = nodes_file.poll_interval_seconds if nodes_file else settings.poll_interval_seconds or 60
         return templates.TemplateResponse(
             request,
             "dashboard.html",
+            {
+                "org_name": settings.org_name,
+                "poll_interval_seconds": poll_interval,
+            },
         )
 
     return app

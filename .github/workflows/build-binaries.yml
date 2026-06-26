@@ -33,16 +33,16 @@ jobs:
         run: |
           BINARY="target/x86_64-unknown-linux-musl/release/warpt-power-daemon"
           chmod +x "$BINARY"
-          POWER_DAEMON_TEST_MODE=true POWER_DAEMON_ADDR=127.0.0.1:8080 "$BINARY" &
+          POWER_DAEMON_TEST_MODE=true POWER_DAEMON_ADDR=127.0.0.1:8088 "$BINARY" &
           DAEMON_PID=$!
           trap 'kill "$DAEMON_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do
-            if curl -sf http://127.0.0.1:8080/public/v1/warpt/healthz >/dev/null; then
+            if curl -sf http://127.0.0.1:8088/public/v1/warpt/healthz >/dev/null; then
               break
             fi
             sleep 0.25
           done
-          curl -sf http://127.0.0.1:8080/public/v1/warpt/healthz >/dev/null
+          curl -sf http://127.0.0.1:8088/public/v1/warpt/healthz >/dev/null
           cd tests && ./integration_test.sh
 
       - name: Stage artifact

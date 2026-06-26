@@ -52,7 +52,7 @@ def main():
     parser.add_argument("--save-report", metavar="FILE",
                         help="Save full report to JSON file")
     parser.add_argument("--daemon-url",
-                        default="http://127.0.0.1:8080",
+                        default="http://127.0.0.1:8088",
                         help="warpt-power-daemon URL")
     parser.add_argument("nextflow_args", nargs=argparse.REMAINDER,
                         help="Arguments to pass to nextflow (prefix with --)")

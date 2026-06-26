@@ -10,17 +10,17 @@ Download a release binary from [GitHub Releases](https://github.com/EarthFrame/w
 
 ```sh
 make release
-POWER_DAEMON_ADDR=127.0.0.1:8080 ./target/release/warpt-power-daemon
+POWER_DAEMON_ADDR=127.0.0.1:8088 ./target/release/warpt-power-daemon
 ```
 
 Verify the service:
 
 ```sh
-curl -s http://127.0.0.1:8080/public/v1/warpt/healthz
-curl -s http://127.0.0.1:8080/public/v1/warpt/power/metrics | jq .total.watts
+curl -s http://127.0.0.1:8088/public/v1/warpt/healthz
+curl -s http://127.0.0.1:8088/public/v1/warpt/power/metrics | jq .total.watts
 ```
 
-OpenAPI documentation is served at `http://127.0.0.1:8080/public/v1/warpt/power/docs`.
+OpenAPI documentation is served at `http://127.0.0.1:8088/public/v1/warpt/power/docs`.
 
 ## Installation
 
@@ -82,7 +82,7 @@ To change settings, use `sudo systemctl edit warpt-power-daemon` and restart the
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `POWER_DAEMON_ADDR` | `127.0.0.1:8080` | Listen address |
+| `POWER_DAEMON_ADDR` | `127.0.0.1:8088` | Listen address |
 | `POWER_DAEMON_INTERVAL_MS` | `1000` | Sampling interval in milliseconds |
 | `POWER_DAEMON_MASK_HOSTNAME` | (unset) | When `true`, omit hostname from API responses |
 | `POWER_DAEMON_TEST_MODE` | (unset) | When `true`, register a mock reader for testing |

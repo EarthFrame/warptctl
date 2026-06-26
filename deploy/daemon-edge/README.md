@@ -21,7 +21,7 @@ Quick rules:
 1. **warpt-power-daemon on the host** (not in Docker — needs RAPL/NVML access):
 
    ```sh
-   POWER_DAEMON_ADDR=127.0.0.1:8080 POWER_DAEMON_MASK_HOSTNAME=true ./target/release/warpt-power-daemon
+   POWER_DAEMON_ADDR=127.0.0.1:8088 POWER_DAEMON_MASK_HOSTNAME=true ./target/release/warpt-power-daemon
    ```
 
 2. **Cloudflare Tunnel** — see **[Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md)** for how to get `TUNNEL_TOKEN` (dashboard, CLI, or API). Summary:
@@ -49,7 +49,7 @@ docker compose up -d
 | `TUNNEL_TOKEN` | — | Cloudflare tunnel run token — see [Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md) |
 | `NODE_PUBLIC_HOSTNAME` | — | Public DNS name (documentation) |
 | `DAEMON_UPSTREAM_HOST` | `host.docker.internal` | Host where daemon listens |
-| `DAEMON_UPSTREAM_PORT` | `8080` | Daemon port on host |
+| `DAEMON_UPSTREAM_PORT` | `8088` | Daemon port on host |
 | `ALLOWED_IPS` | empty | Comma-separated IPs/CIDRs; empty = allow all (dev only) |
 | `RATE_LIMIT_RPS` | `10` | Requests per second per client IP |
 | `RATE_LIMIT_BURST` | `20` | Burst size |
@@ -76,7 +76,7 @@ curl -s https://node1.example.com/public/v1/warpt/power/metrics | jq .total.watt
 ## Architecture
 
 ```
-Internet → Cloudflare → cloudflared → nginx → host:8080 (warpt-power-daemon)
+Internet → Cloudflare → cloudflared → nginx → host:8088 (warpt-power-daemon)
 ```
 
 Only `/public/v1/warpt/*` is proxied; all other paths return 404.

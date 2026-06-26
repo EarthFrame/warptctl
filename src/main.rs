@@ -11,7 +11,7 @@
 //!   Windows        → Windows power APIs + NVML (NVIDIA GPU)
 //!
 //! Configuration (env vars):
-//!   POWER_DAEMON_ADDR         bind address          (default: 127.0.0.1:8080)
+//!   POWER_DAEMON_ADDR         bind address          (default: 127.0.0.1:8088)
 //!   POWER_DAEMON_INTERVAL_MS  sample interval ms    (default: 1000)
 //!   RUST_LOG                  log level             (default: info)
 //!   CPUFREQ_IDLE_WATTS        ARM idle power        (default: 1.0)
@@ -64,7 +64,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .init();
 
-    let addr = std::env::var("POWER_DAEMON_ADDR").unwrap_or_else(|_| "127.0.0.1:8080".into());
+    let addr = std::env::var("POWER_DAEMON_ADDR").unwrap_or_else(|_| "127.0.0.1:8088".into());
     let interval_ms: u64 = std::env::var("POWER_DAEMON_INTERVAL_MS")
         .ok()
         .and_then(|v| v.parse().ok())

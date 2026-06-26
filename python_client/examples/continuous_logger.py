@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--rate", type=float, default=0.12,
                         help="Electricity rate $/kWh")
     parser.add_argument("--daemon-url",
-                        default="http://127.0.0.1:8080")
+                        default="http://127.0.0.1:8088")
 
     args = parser.parse_args()
 

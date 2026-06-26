@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     poll_interval_seconds: int | None = None
     api_token: str | None = None
     protect_dashboard: bool = False
+    org_name: str = "EarthFrame"
     host: str = "0.0.0.0"
     port: int = 8000
     hourly_retention_days: int = 7

@@ -15,7 +15,10 @@ git clone https://github.com/EarthFrame/warpt-daemon.git
 cd warpt-daemon
 pip install -r requirements-dev.txt
 pre-commit install
+pre-commit install --hook-type commit-msg
 ```
+
+The `commit-msg` hook strips `Co-authored-by: Cursor <cursoragent@cursor.com>` if Cursor Agent adds it when creating commits. You can also disable **Cursor Settings → Agents → Attribution → Commit Attribution**.
 
 ## Running tests
 

@@ -110,19 +110,21 @@ def _aggregate_history(
     }
 
 
-def _list_nodes(request: Request) -> dict[str, Any]:
+def _list_nodes(request: Request, *, include_urls: bool = False) -> dict[str, Any]:
     nodes_file: NodesFile = request.app.state.nodes_file
+    nodes_out: list[dict[str, Any]] = []
+    for node in nodes_file.nodes:
+        entry: dict[str, Any] = {
+            "id": node.id,
+            "name": node.display_name,
+            "description": node.description,
+        }
+        if include_urls:
+            entry["url"] = node.url
+        nodes_out.append(entry)
     return {
         "poll_interval_seconds": nodes_file.poll_interval_seconds,
-        "nodes": [
-            {
-                "id": node.id,
-                "name": node.display_name,
-                "description": node.description,
-                "url": node.url,
-            }
-            for node in nodes_file.nodes
-        ],
+        "nodes": nodes_out,
     }
 
 
@@ -147,7 +149,7 @@ def public_aggregate_history(
 
 @public_router.get("/nodes")
 def public_list_nodes(request: Request) -> dict[str, Any]:
-    return _list_nodes(request)
+    return _list_nodes(request, include_urls=False)
 
 
 @router.get("/healthz")
@@ -171,4 +173,4 @@ def aggregate_history(
 
 @router.get("/nodes")
 def list_nodes(request: Request) -> dict[str, Any]:
-    return _list_nodes(request)
+    return _list_nodes(request, include_urls=True)

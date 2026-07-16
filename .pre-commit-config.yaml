@@ -34,3 +34,10 @@ repos:
         language: system
         pass_filenames: false
         files: ^python_client/
+
+      - id: strip-cursor-coauthor
+        name: strip Cursor co-author trailer
+        entry: scripts/strip-cursor-coauthor.sh
+        language: script
+        stages: [commit-msg]
+        pass_filenames: true

@@ -34,7 +34,7 @@ def test_load_nodes_from_yaml(tmp_path: Path):
                         "id": "gpu-01",
                         "name": "Lab GPU",
                         "description": "Rack A",
-                        "url": "https://node1.example.com",
+                        "url": "http://node-01.example.ts.net",
                     }
                 ],
             }
@@ -45,3 +45,37 @@ def test_load_nodes_from_yaml(tmp_path: Path):
     assert loaded.poll_interval_seconds == 60
     assert len(loaded.nodes) == 1
     assert loaded.nodes[0].display_name == "Lab GPU"
+
+
+def test_local_daemon_prepends_node(tmp_path: Path):
+    config = tmp_path / "nodes.yaml"
+    config.write_text(yaml.dump({"nodes": []}))
+    settings = Settings(
+        nodes_config=config,
+        local_daemon=True,
+        local_daemon_url="http://127.0.0.1:8088",
+        local_daemon_id="local",
+        local_daemon_name="This box",
+    )
+    loaded = load_nodes(settings)
+    assert len(loaded.nodes) == 1
+    assert loaded.nodes[0].id == "local"
+    assert loaded.nodes[0].url == "http://127.0.0.1:8088"
+    assert loaded.nodes[0].display_name == "This box"
+
+
+def test_local_daemon_skips_duplicate_id(tmp_path: Path):
+    config = tmp_path / "nodes.yaml"
+    config.write_text(
+        yaml.dump(
+            {
+                "nodes": [
+                    {"id": "local", "url": "http://node-01.example.ts.net", "name": "Remote"}
+                ]
+            }
+        )
+    )
+    settings = Settings(nodes_config=config, local_daemon=True)
+    loaded = load_nodes(settings)
+    assert len(loaded.nodes) == 1
+    assert loaded.nodes[0].name == "Remote"

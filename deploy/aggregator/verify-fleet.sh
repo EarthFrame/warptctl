@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check that each node in config/nodes.yaml is reachable from this host.
+# Check that each configured node (and optional local daemon) is reachable.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -9,11 +9,19 @@ if [[ ! -f "${CONFIG}" ]]; then
   exit 1
 fi
 
+# shellcheck disable=SC1091
+[[ -f .env ]] && set -a && source .env && set +a
+
 python3 - "${CONFIG}" <<'PY'
+import os
 import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+
+def parse_bool(value: str | None) -> bool:
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def parse_nodes(path: Path) -> list[dict[str, str]]:
@@ -38,9 +46,24 @@ def parse_nodes(path: Path) -> list[dict[str, str]]:
 
 path = Path(sys.argv[1])
 nodes = parse_nodes(path)
+
+if parse_bool(os.environ.get("AGGREGATOR_LOCAL_DAEMON")):
+    local_id = os.environ.get("AGGREGATOR_LOCAL_DAEMON_ID", "local")
+    if not any(node["id"] == local_id for node in nodes):
+        nodes.insert(
+            0,
+            {
+                "id": local_id,
+                "name": os.environ.get("AGGREGATOR_LOCAL_DAEMON_NAME", "This machine"),
+                "url": os.environ.get(
+                    "AGGREGATOR_LOCAL_DAEMON_URL", "http://host.docker.internal:8088"
+                ),
+            },
+        )
+
 if not nodes:
-    print("No nodes in config — edit config/nodes.yaml")
-    sys.exit(1)
+    print("Nothing to verify — add nodes to config/nodes.yaml or set AGGREGATOR_LOCAL_DAEMON=true")
+    sys.exit(0)
 
 ok = 0
 fail = 0
@@ -57,7 +80,7 @@ for node in nodes:
     except urllib.error.HTTPError as e:
         hint = ""
         if e.code == 403:
-            hint = " — check ALLOWED_IPS on the node includes this host's egress IP"
+            hint = " — check ALLOWED_IPS on the node includes the aggregator's Tailscale IP"
         print(f"FAIL {name} ({node_id}) — HTTP {e.code}{hint}")
         fail += 1
     except Exception as e:

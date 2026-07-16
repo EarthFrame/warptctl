@@ -1,6 +1,8 @@
 # Cloudflare Tunnel setup
 
-Both [`daemon-edge`](daemon-edge/) and [`aggregator`](aggregator/) run `cloudflared` in Docker with a **`TUNNEL_TOKEN`** environment variable. This is a **remotely-managed** tunnel: routing (public hostnames → origin URL) is stored in Cloudflare, not in a local `config.yml`.
+**Start with [QUICKSTART.md](QUICKSTART.md).** You typically need **one** tunnel for the public aggregator dashboard. Measurement nodes stay on the Tailscale tailnet by default — use Cloudflare on a node only when `nodes.yaml` lists an `https://` URL for it.
+
+Both [`aggregator`](aggregator/) (required for public dashboard) and optionally [`daemon-edge`](daemon-edge/) (`docker-compose.cloudflare.yml`) run `cloudflared` in Docker with a **`TUNNEL_TOKEN`** environment variable. This is a **remotely-managed** tunnel: routing (public hostnames → origin URL) is stored in Cloudflare, not in a local `config.yml`.
 
 You need:
 
@@ -53,12 +55,14 @@ You do **not** need to run that command on the host — Docker Compose runs `clo
 
 Still in the tunnel setup wizard (or later: **Edit tunnel** → **Public Hostname**):
 
-| Field | daemon-edge (per node) | aggregator |
-|-------|------------------------|------------|
+| Field | daemon-edge (optional public node) | aggregator (required) |
+|-------|-------------------------------------|------------------------|
 | **Subdomain** | e.g. `node1` | e.g. `power` |
 | **Domain** | your zone, e.g. `example.com` | same |
 | **Service type** | HTTP | HTTP |
 | **URL** | `http://nginx:80` | `http://nginx:80` |
+
+For tailnet-only nodes, skip daemon-edge tunnel setup — use `http://node-01.your-tailnet.ts.net` in `nodes.yaml` instead.
 
 Use `http://nginx:80` — not `localhost`. Inside Docker Compose, `cloudflared` and `nginx` share the same network and `nginx` is the service name.
 

@@ -1,0 +1,13 @@
+# Optional overlay: expose this node's daemon API on the public internet via Cloudflare Tunnel.
+# Use when nodes.yaml lists an https:// URL for this machine instead of a tailnet address.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2025.2.1
+    restart: unless-stopped
+    depends_on:
+      - nginx
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    networks:
+      - edge

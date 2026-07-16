@@ -1,43 +1,29 @@
-# Fleet node registry — one entry per measurement machine.
+# Fleet node registry — one entry per machine the aggregator polls.
+#
+# url: any base URL the aggregator can reach (no path). Typical values:
+#   - Tailnet (default): http://node-01.your-tailnet.ts.net
+#   - Same host as aggregator: http://host.docker.internal:8088  (or use AGGREGATOR_LOCAL_DAEMON)
+#   - Public tunnel:       https://node1.example.com
 #
 # id:          stable key used in history (short, opaque; avoid real hostnames)
 # name:        label on the dashboard
 # description: optional note (hardware, location, owner, etc.)
-# url:         https://<that machine's tunnel hostname>  (no path)
 
 poll_interval_seconds: 60
 
-nodes:
-  - id: gpu-01
-    name: Lab GPU server
-    description: 8×A100, rack A
-    url: https://node1.example.com
+nodes: []
 
-  - id: gpu-02
-    name: Lab GPU server 2
-    description: 8×H100, rack B
-    url: https://node2.example.com
-
-  - id: workstation-01
-    name: Dev workstation
-    description: Daily driver
-    url: https://node3.example.com
-
-  - id: jetson-01
-    name: Edge Jetson
-    description: Field prototype box
-    url: https://node4.example.com
-
-  - id: mac-01
-    name: Mac Studio
-    description: Apple Silicon dev machine
-    url: https://node5.example.com
-
-  # - id: spare-06
-  #   name: Spare node
-  #   description: Uncomment when ready
-  #   url: https://node6.example.com
-
-  # - id: spare-07
-  #   name: Spare node 2
-  #   url: https://node7.example.com
+# Examples — uncomment and edit as you add machines:
+#
+#  - id: node-01
+#    name: Lab GPU server
+#    description: 8×A100, rack A
+#    url: http://node-01.your-tailnet.ts.net
+#
+#  - id: node-02
+#    name: Dev workstation
+#    url: http://node-02.your-tailnet.ts.net
+#
+#  - id: node-public
+#    name: Remote site (public URL)
+#    url: https://node3.example.com

@@ -18,7 +18,7 @@ pub struct ErrorDetail {
 }
 
 #[derive(Debug)]
-#[allow(dead_code)]
+#[allow(dead_code)] // Err paths used by IntoResponse; handlers return Ok today.
 pub enum AppError {
     Internal(String),
     NotFound(String),
@@ -48,5 +48,34 @@ impl IntoResponse for AppError {
         });
 
         (status, body).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::StatusCode;
+    use axum::response::IntoResponse;
+
+    #[test]
+    fn error_response_serializes() {
+        let body = ErrorResponse {
+            error: ErrorDetail {
+                code: "NOT_FOUND".into(),
+                message: "missing".into(),
+            },
+        };
+        let json = serde_json::to_string(&body).unwrap();
+        assert!(json.contains("NOT_FOUND"));
+        assert!(json.contains("missing"));
+    }
+
+    #[test]
+    fn app_error_maps_to_status() {
+        let not_found = AppError::NotFound("gone".into()).into_response();
+        assert_eq!(not_found.status(), StatusCode::NOT_FOUND);
+
+        let internal = AppError::Internal("boom".into()).into_response();
+        assert_eq!(internal.status(), StatusCode::INTERNAL_SERVER_ERROR);
     }
 }

@@ -1,0 +1,11 @@
+# Optional overlay: poll warpt-power-daemon on the same host as the aggregator.
+# Use with AGGREGATOR_LOCAL_DAEMON=true in .env (no nodes.yaml entry required).
+# With ./up.sh (tailnet overlay), set AGGREGATOR_LOCAL_DAEMON_URL=http://127.0.0.1:8088 in .env.
+services:
+  aggregator:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      AGGREGATOR_LOCAL_DAEMON: ${AGGREGATOR_LOCAL_DAEMON:-false}
+      AGGREGATOR_LOCAL_DAEMON_ID: ${AGGREGATOR_LOCAL_DAEMON_ID:-local}
+      AGGREGATOR_LOCAL_DAEMON_NAME: ${AGGREGATOR_LOCAL_DAEMON_NAME:-This machine}

@@ -91,6 +91,12 @@ def test_public_routes_work_without_token(tmp_path):
         r = client.get("/api/v1/public/aggregate/now")
         assert r.status_code == 200
 
+        r = client.get("/api/v1/public/nodes")
+        assert r.status_code == 200
+        public_nodes = r.json()["nodes"]
+        assert public_nodes[0]["name"] == "Lab GPU"
+        assert "url" not in public_nodes[0]
+
         r = client.get("/api/v1/aggregate/now")
         assert r.status_code == 401
 

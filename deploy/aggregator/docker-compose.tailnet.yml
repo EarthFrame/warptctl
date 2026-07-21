@@ -1,0 +1,15 @@
+# Default overlay for polling nodes on a Tailscale tailnet (MagicDNS hostnames in nodes.yaml).
+# Puts the aggregator on the host network so it can reach *.ts.net addresses.
+services:
+  aggregator:
+    network_mode: host
+    networks: !reset []
+    environment:
+      AGGREGATOR_LOCAL_DAEMON_URL: ${AGGREGATOR_LOCAL_DAEMON_URL:-http://127.0.0.1:8088}
+
+  nginx:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      AGGREGATOR_UPSTREAM_HOST: host.docker.internal
+      AGGREGATOR_UPSTREAM_PORT: "8000"

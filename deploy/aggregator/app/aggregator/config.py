@@ -4,8 +4,10 @@ from pathlib import Path
 from typing import List
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_LOCAL_DAEMON_URL = "http://host.docker.internal:8088"
 
 
 class NodeConfig(BaseModel):
@@ -38,6 +40,30 @@ class Settings(BaseSettings):
     hourly_retention_days: int = 7
     daily_retention_days: int = 365
     snapshot_interval_hours: int = 6
+    local_daemon: bool = False
+    local_daemon_url: str = DEFAULT_LOCAL_DAEMON_URL
+    local_daemon_id: str = "local"
+    local_daemon_name: str | None = "This machine"
+
+    @field_validator("local_daemon", mode="before")
+    @classmethod
+    def parse_local_daemon_flag(cls, value: object) -> bool:
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "on"}
+        return bool(value)
+
+
+def apply_local_daemon(nodes_file: NodesFile, settings: Settings) -> NodesFile:
+    if not settings.local_daemon:
+        return nodes_file
+    local = NodeConfig(
+        id=settings.local_daemon_id,
+        url=settings.local_daemon_url,
+        name=settings.local_daemon_name,
+    )
+    if any(node.id == local.id for node in nodes_file.nodes):
+        return nodes_file
+    return nodes_file.model_copy(update={"nodes": [local, *nodes_file.nodes]})
 
 
 def node_metadata_map(nodes_file: NodesFile) -> dict[str, NodeConfig]:
@@ -53,7 +79,7 @@ def load_nodes(settings: Settings) -> NodesFile:
     nodes_file = NodesFile.model_validate(raw)
     if settings.poll_interval_seconds is not None:
         nodes_file.poll_interval_seconds = settings.poll_interval_seconds
-    return nodes_file
+    return apply_local_daemon(nodes_file, settings)
 
 
 def data_paths(data_dir: Path) -> dict[str, Path]:

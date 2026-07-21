@@ -4,6 +4,8 @@ services:
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    ports:
+      - "${TAILSCALE_BIND_ADDR:-127.0.0.1}:80:80"
     environment:
       DAEMON_UPSTREAM_HOST: ${DAEMON_UPSTREAM_HOST:-host.docker.internal}
       DAEMON_UPSTREAM_PORT: ${DAEMON_UPSTREAM_PORT:-8088}
@@ -14,19 +16,8 @@ services:
       - ./nginx/templates/nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro
       - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/docker-entrypoint.sh:/docker-entrypoint.sh:ro
-      - denylist:/etc/nginx/denylist:ro
+      - denylist:/etc/nginx/denylist
     entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
-    networks:
-      - edge
-
-  cloudflared:
-    image: cloudflare/cloudflared:2025.2.1
-    restart: unless-stopped
-    depends_on:
-      - nginx
-    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
     networks:
       - edge
 

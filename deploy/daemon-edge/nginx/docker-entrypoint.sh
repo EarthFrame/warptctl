@@ -22,11 +22,14 @@ fi
 
 export ALLOWED_IP_GEO_BLOCKS
 
+TAILSCALE_BIND_ADDR="${TAILSCALE_BIND_ADDR:-127.0.0.1}"
+export TAILSCALE_BIND_ADDR
+
 envsubst '${RATE_LIMIT_RPS}' \
     < /etc/nginx/templates/nginx.conf.template \
     > /etc/nginx/nginx.conf
 
-envsubst '${DAEMON_UPSTREAM_HOST} ${DAEMON_UPSTREAM_PORT} ${ALLOWED_IP_GEO_BLOCKS} ${RATE_LIMIT_BURST}' \
+envsubst '${DAEMON_UPSTREAM_HOST} ${DAEMON_UPSTREAM_PORT} ${ALLOWED_IP_GEO_BLOCKS} ${RATE_LIMIT_BURST} ${TAILSCALE_BIND_ADDR}' \
     < /etc/nginx/templates/default.conf.template \
     > /etc/nginx/conf.d/default.conf
 

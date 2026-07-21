@@ -15,7 +15,7 @@ upstream warpt_power_daemon {
 }
 
 server {
-    listen 80;
+    listen ${TAILSCALE_BIND_ADDR}:80;
     server_name _;
 
     include /etc/nginx/denylist/*.conf;

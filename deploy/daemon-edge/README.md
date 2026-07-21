@@ -62,7 +62,7 @@ docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TAILSCALE_BIND_ADDR` | `127.0.0.1` | Host IP nginx binds to (`tailscale ip -4` on tailnet nodes) |
-| `ALLOWED_IPS` | empty | Comma-separated IPs/CIDRs; aggregator Tailscale IP in production |
+| `ALLOWED_IPS` | empty | Comma-separated tailnet IPs allowed to call the API |
 | `DAEMON_UPSTREAM_HOST` | `host.docker.internal` | Host where daemon listens |
 | `DAEMON_UPSTREAM_PORT` | `8088` | Daemon port on host |
 | `RATE_LIMIT_RPS` | `10` | Requests per second per client IP |
@@ -93,6 +93,10 @@ Internet → Cloudflare → cloudflared → nginx → host:8088
 ```
 
 Only `/public/v1/warpt/*` is proxied; all other paths return 404.
+
+## Troubleshooting
+
+**403 with the correct IP in `ALLOWED_IPS`:** `./up.sh` uses host networking so nginx sees real Tailscale client IPs. If you started nginx with plain `docker compose up` (bridge mode), Docker NAT replaces the client IP with `172.17.0.1` and every request gets 403. Fix: `./up.sh down && ./up.sh up -d`.
 
 ## Manual IP bans
 

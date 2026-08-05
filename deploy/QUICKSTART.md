@@ -206,6 +206,7 @@ docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d   # 
 |---------|-----|
 | Dashboard loads, 0 kW forever | Empty `nodes.yaml` and `AGGREGATOR_LOCAL_DAEMON=false` — expected until Phase 2/3 |
 | `verify-fleet` HTTP 403 | Set `ALLOWED_IPS` on the node to the **aggregator's Tailscale IP** |
+| `ALLOWED_IPS` correct but still 403 | Old bridge-mode nginx hid client IPs — recreate with `./up.sh down && ./up.sh up -d` (uses host network) |
 | Cannot reach `*.ts.net` from aggregator | Use `./up.sh` (includes tailnet overlay), not plain `docker compose up` |
 | Local daemon not polled | `AGGREGATOR_LOCAL_DAEMON=true` and daemon on `127.0.0.1:8088` |
 

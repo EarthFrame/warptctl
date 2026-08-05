@@ -16,7 +16,7 @@ services:
       - ./nginx/templates/nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro
       - ./nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/docker-entrypoint.sh:/docker-entrypoint.sh:ro
-      - denylist:/etc/nginx/denylist:ro
+      - denylist:/etc/nginx/denylist
     entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
     networks:
       - edge

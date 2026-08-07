@@ -78,15 +78,18 @@ def finalize_sealed(open_data: dict[str, Any]) -> dict[str, Any]:
     for node_id, node in open_data.get("nodes", {}).items():
         n_samples = max(node.get("samples", 0), 1)
         nodes_out[node_id] = {
-            "avg_watts": node["watt_sum"] / n_samples,
-            "kwh": node["kwh"],
-            "samples": node["samples"],
+            "watt_sum": node.get("watt_sum", 0.0),
+            "avg_watts": node.get("watt_sum", 0.0) / n_samples,
+            "kwh": node.get("kwh", 0.0),
+            "samples": node.get("samples", 0),
         }
     return {
         "bucket": open_data["bucket"],
         "granularity": open_data["granularity"],
         "sealed_at": utc_now_iso(),
         "fleet": {
+            "watt_sum": open_data["fleet"]["watt_sum"],
+            "samples": open_data.get("samples", 0),
             "avg_watts": fleet_avg,
             "kwh": open_data["fleet"]["kwh"],
         },
@@ -95,6 +98,23 @@ def finalize_sealed(open_data: dict[str, Any]) -> dict[str, Any]:
 
 
 def seal_bucket(open_path: Path, sealed_path: Path, open_data: dict[str, Any]) -> None:
+    if sealed_path.exists():
+        try:
+            existing = json.loads(sealed_path.read_text(encoding="utf-8"))
+            open_data["samples"] = open_data.get("samples", 0) + existing["fleet"].get("samples", 0)
+            open_data["fleet"]["watt_sum"] += existing["fleet"].get("watt_sum", 0.0)
+            open_data["fleet"]["kwh"] += existing["fleet"].get("kwh", 0.0)
+            
+            e_nodes = existing.get("nodes", {})
+            o_nodes = open_data.setdefault("nodes", {})
+            for nid, e_node in e_nodes.items():
+                o_node = o_nodes.setdefault(nid, {"watt_sum": 0.0, "kwh": 0.0, "samples": 0})
+                o_node["watt_sum"] += e_node.get("watt_sum", e_node.get("avg_watts", 0) * e_node.get("samples", 1))
+                o_node["samples"] += e_node.get("samples", 0)
+                o_node["kwh"] += e_node.get("kwh", 0.0)
+        except Exception:
+            pass # fallback to overwrite if unparseable
+            
     sealed = finalize_sealed(open_data)
     atomic_write_json(sealed_path, sealed)
     if open_path.exists():
@@ -254,4 +274,21 @@ def load_history(
             pass
 
     points.sort(key=lambda p: p["bucket"])
-    return points
+
+    # Deduplicate: if a sealed file and open bucket exist for same time (e.g. after restart), merge them
+    deduped: list[dict[str, Any]] = []
+    for p in points:
+        if deduped and deduped[-1]["bucket"] == p["bucket"]:
+            last = deduped[-1]
+            # Merge fleet sums for the view
+            if "fleet" not in last:
+                last["fleet"] = {"avg_watts": 0.0, "kwh": 0.0}
+            if "fleet" in p:
+                last["fleet"]["kwh"] = last["fleet"].get("kwh", 0.0) + p["fleet"].get("kwh", 0.0)
+                if not p.get("sealed", True):
+                    last["fleet"]["avg_watts"] = p["fleet"].get("avg_watts", 0.0)
+                    last["sealed"] = False
+        else:
+            deduped.append(p)
+
+    return deduped

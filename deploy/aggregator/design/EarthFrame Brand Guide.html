@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EarthFrame — Brand Guidelines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ef-blue:    #2468CC;
+  --ef-teal:    #38B090;
+  --ef-green:   #78CC44;
+  --ef-night:   #090E09;
+  --ef-forest:  #111A11;
+  --ef-canopy:  #1C2E1C;
+  --ef-sage:    #6B9C6B;
+  --ef-mist:    #A8D4A8;
+  --ef-stone:   #F2F7F2;
+  --ef-amber:   #D4924A;
+  --ef-coral:   #CC5544;
+  --ef-lavender:#7870CC;
+  --ef-white:   #F5FAF5;
+
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body:    'DM Sans', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+
+  --page-bg:    #0D150D;
+  --section-gap: 120px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--page-bg);
+  color: var(--ef-stone);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Nav ── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(9, 14, 9, 0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--ef-canopy);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 64px;
+  height: 64px;
+}
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+}
+.nav-logo img { height: 32px; }
+.nav-logo span {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ef-white);
+}
+.nav-links {
+  display: flex;
+  gap: 0;
+  list-style: none;
+}
+.nav-links a {
+  display: block;
+  padding: 0 20px;
+  height: 64px;
+  line-height: 64px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ef-sage);
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--ef-mist); }
+
+/* ── Layout ── */
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 64px;
+}
+section.guide-section {
+  padding: var(--section-gap) 0;
+  border-bottom: 1px solid var(--ef-canopy);
+}
+section.guide-section:last-child { border-bottom: none; }
+
+/* ── Section headers ── */
+.section-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ef-teal);
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--ef-mist);
+  margin-bottom: 20px;
+}
+.section-desc {
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.65;
+  color: var(--ef-stone);
+  opacity: 0.8;
+  max-width: 680px;
+  margin-bottom: 72px;
+}
+
+/* ── Grad rule ── */
+.grad-rule {
+  width: 56px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ef-blue), var(--ef-green));
+  border: none;
+  margin-bottom: 24px;
+}
+
+/* ── Hero ── */
+.hero {
+  background: var(--ef-night);
+  position: relative;
+  overflow: hidden;
+  padding: 140px 0 120px;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: url('uploads/teemu-paananen-OOE4xAnBhKo-unsplash.jpg') center/cover no-repeat;
+  opacity: 0.18;
+}
+.hero-fade-b {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 300px;
+  background: linear-gradient(to top, var(--ef-night), transparent);
+}
+.hero-top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--ef-blue), var(--ef-teal), var(--ef-green));
+}
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+.hero-logo {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 60px;
+}
+.hero-logo img { height: 72px; }
+.hero-wordmark {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ef-white);
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 80px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.0;
+  color: var(--ef-mist);
+  margin-bottom: 28px;
+}
+.hero-sub {
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--ef-stone);
+  opacity: 0.75;
+  max-width: 560px;
+  line-height: 1.6;
+}
+
+/* ── Color palette ── */
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 24px;
+  margin-bottom: 48px;
+}
+.color-card {
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ef-forest);
+}
+.color-swatch {
+  height: 120px;
+  width: 100%;
+}
+.color-info {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.color-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ef-mist);
+}
+.color-hex {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ef-sage);
+}
+.color-role {
+  font-size: 12px;
+  color: var(--ef-sage);
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+/* ── Gradient bar ── */
+.gradient-bar {
+  height: 64px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--ef-blue) 0%, var(--ef-teal) 50%, var(--ef-green) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  margin-bottom: 12px;
+}
+.gradient-bar span {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: rgba(255,255,255,0.85);
+  font-weight: 500;
+}
+
+/* ── Typography specimens ── */
+.type-row {
+  display: flex;
+  gap: 80px;
+  align-items: flex-start;
+  margin-bottom: 64px;
+}
+.type-meta {
+  width: 200px;
+  flex-shrink: 0;
+  padding-top: 8px;
+}
+.type-meta-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ef-teal);
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+.type-meta p {
+  font-size: 13px;
+  color: var(--ef-sage);
+  line-height: 1.7;
+}
+.type-specimen { flex: 1; }
+
+/* ── Logo usage ── */
+.logo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 32px;
+  margin-bottom: 48px;
+}
+.logo-card {
+  border-radius: 10px;
+  padding: 56px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  align-items: flex-start;
+}
+.logo-card-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.logo-card img { height: 60px; width: auto; }
+.logo-card-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Clear space diagram */
+.clearspace-demo {
+  border: 1.5px dashed var(--ef-canopy);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  position: relative;
+  background: var(--ef-forest);
+  margin-bottom: 12px;
+}
+.clearspace-inner {
+  border: 1.5px dashed var(--ef-teal);
+  padding: 24px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.clearspace-label {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ef-teal);
+  white-space: nowrap;
+}
+.clearspace-label-side {
+  position: absolute;
+  left: -40px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-90deg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ef-teal);
+  white-space: nowrap;
+}
+
+/* ── Spacing system ── */
+.spacing-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+.spacing-bar-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.spacing-bar {
+  height: 28px;
+  background: var(--ef-teal);
+  opacity: 0.7;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.spacing-token {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ef-teal);
+  width: 80px;
+  flex-shrink: 0;
+}
+.spacing-value {
+  font-size: 13px;
+  color: var(--ef-sage);
+  width: 50px;
+  flex-shrink: 0;
+}
+.spacing-use {
+  font-size: 13px;
+  color: var(--ef-stone);
+  opacity: 0.6;
+}
+
+/* ── Component examples ── */
+.component-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 48px;
+}
+.component-section-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ef-mist);
+  margin-bottom: 20px;
+  margin-top: 48px;
+}
+
+/* Buttons */
+.ef-btn {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 14px 32px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+.ef-btn-primary {
+  background: linear-gradient(135deg, var(--ef-blue), var(--ef-teal));
+  color: #fff;
+}
+.ef-btn-secondary {
+  background: transparent;
+  color: var(--ef-mist);
+  border: 1.5px solid var(--ef-teal);
+}
+.ef-btn-green {
+  background: var(--ef-green);
+  color: var(--ef-night);
+}
+.ef-btn-ghost {
+  background: var(--ef-canopy);
+  color: var(--ef-mist);
+}
+
+/* Cards */
+.ef-card {
+  background: var(--ef-forest);
+  border-radius: 10px;
+  padding: 32px;
+  border: 1px solid var(--ef-canopy);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ef-card-accent {
+  border-top: 3px solid var(--ef-teal);
+}
+
+/* Badges */
+.ef-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 100px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ef-badge-green { background: rgba(120,204,68,0.15); color: var(--ef-green); border: 1px solid rgba(120,204,68,0.3); }
+.ef-badge-blue  { background: rgba(36,104,204,0.15); color: #6BA8FF; border: 1px solid rgba(36,104,204,0.3); }
+.ef-badge-teal  { background: rgba(56,176,144,0.15); color: var(--ef-teal); border: 1px solid rgba(56,176,144,0.3); }
+.ef-badge-amber { background: rgba(212,146,74,0.15); color: var(--ef-amber); border: 1px solid rgba(212,146,74,0.3); }
+.ef-badge-dot   { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ── Voice & Tone table ── */
+.vt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.vt-card {
+  padding: 32px 36px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.vt-card-do { background: rgba(56,176,144,0.08); border: 1px solid rgba(56,176,144,0.25); }
+.vt-card-dont { background: rgba(204,85,68,0.08); border: 1px solid rgba(204,85,68,0.25); }
+.vt-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.vt-label-do   { color: var(--ef-teal); }
+.vt-label-dont { color: var(--ef-coral); }
+.vt-items { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.vt-items li {
+  font-size: 16px;
+  color: var(--ef-stone);
+  opacity: 0.85;
+  padding-left: 22px;
+  position: relative;
+  line-height: 1.55;
+}
+.vt-card-do .vt-items li::before   { content: '✓'; position: absolute; left: 0; color: var(--ef-teal); font-weight: 700; }
+.vt-card-dont .vt-items li::before { content: '✕'; position: absolute; left: 0; color: var(--ef-coral); font-weight: 700; }
+
+/* ── Photography ── */
+.photo-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 20px;
+}
+.photo-slot {
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+.photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-ph {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--ef-canopy) 0px, var(--ef-canopy) 8px,
+    var(--ef-forest) 8px, var(--ef-forest) 16px
+  );
+  height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.photo-ph span {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ef-sage);
+  text-align: center;
+  padding: 0 16px;
+}
+
+/* ── Data palette preview ── */
+.data-palette {
+  display: flex;
+  gap: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 56px;
+  margin-bottom: 12px;
+}
+.data-palette-swatch { flex: 1; }
+
+/* ── Footer ── */
+footer {
+  background: var(--ef-night);
+  border-top: 1px solid var(--ef-canopy);
+  padding: 48px 0;
+}
+footer .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+footer p {
+  font-size: 14px;
+  color: var(--ef-sage);
+}
+</style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav>
+  <a class="nav-logo" href="#">
+    <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" alt="EarthFrame">
+    <span>EarthFrame</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#logo">Logo</a></li>
+    <li><a href="#colors">Colors</a></li>
+    <li><a href="#type">Typography</a></li>
+    <li><a href="#spacing">Spacing</a></li>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#imagery">Imagery</a></li>
+    <li><a href="#voice">Voice</a></li>
+  </ul>
+</nav>
+
+<!-- ── Hero ── -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-fade-b"></div>
+  <div class="hero-top-bar"></div>
+  <div class="container hero-content">
+    <div class="hero-logo">
+      <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" alt="EarthFrame">
+      <span class="hero-wordmark">EarthFrame</span>
+    </div>
+    <h1 class="hero-title">Brand Guidelines</h1>
+    <p class="hero-sub">A reference for using the EarthFrame identity consistently across all media — decks, reports, products, and beyond.</p>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════
+     LOGO
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="logo">
+  <div class="container">
+    <p class="section-label">01 — Identity</p>
+    <h2 class="section-title">Logo</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">The EarthFrame mark combines two letterforms — E and F — unified by a leaf that bridges them. It represents the intersection of technology and the natural world.</p>
+
+    <div class="logo-grid">
+      <!-- Dark bg -->
+      <div class="logo-card" style="background:var(--ef-forest);border:1px solid var(--ef-canopy);">
+        <span class="logo-card-label" style="color:var(--ef-sage);">Primary — Dark</span>
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" alt="EarthFrame logo">
+        <div>
+          <p class="logo-card-name" style="color:var(--ef-white);">EarthFrame</p>
+          <p style="font-size:14px;color:var(--ef-sage);margin-top:6px;">Use on dark backgrounds — the default context for all brand materials.</p>
+        </div>
+      </div>
+      <!-- Light bg -->
+      <div class="logo-card" style="background:var(--ef-stone);border:1px solid #d8e8d8;">
+        <span class="logo-card-label" style="color:#5A8A5A;">Primary — Light</span>
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" alt="EarthFrame logo">
+        <div>
+          <p class="logo-card-name" style="color:var(--ef-night);">EarthFrame</p>
+          <p style="font-size:14px;color:#5A8A5A;margin-top:6px;">For light backgrounds in print, white-label reports, or partner materials.</p>
+        </div>
+      </div>
+      <!-- Monochrome -->
+      <div class="logo-card" style="background:var(--ef-canopy);border:1px solid rgba(168,212,168,0.15);">
+        <span class="logo-card-label" style="color:var(--ef-sage);">Monochrome</span>
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" alt="EarthFrame logo" style="opacity:0.5;filter:grayscale(1) brightness(2);">
+        <div>
+          <p class="logo-card-name" style="color:var(--ef-mist);">EarthFrame</p>
+          <p style="font-size:14px;color:var(--ef-sage);margin-top:6px;">Single-colour applications only — embossing, engraving, fax, or black-and-white print.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clear space -->
+    <p class="component-section-title">Minimum Clear Space</p>
+    <p style="font-size:16px;color:var(--ef-sage);margin-bottom:32px;max-width:560px;">Always maintain a minimum clear space around the logo equal to the height of the leaf element (approximately <code style="font-family:var(--font-mono);font-size:14px;color:var(--ef-teal);">x</code>, where x = cap-height of the 'E').</p>
+    <div style="max-width:480px;">
+      <div class="clearspace-demo">
+        <div class="clearspace-inner">
+          <span class="clearspace-label">min. 1× leaf height</span>
+          <span class="clearspace-label-side">1× leaf</span>
+          <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" style="height:56px;" alt="">
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--ef-sage);">Dashed teal border = minimum exclusion zone. Nothing may enter this space.</p>
+    </div>
+
+    <!-- Don'ts -->
+    <p class="component-section-title" style="margin-top:56px;">Logo Don'ts</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px;">
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:8px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" style="height:40px;filter:hue-rotate(180deg);" alt="">
+        <p style="font-size:13px;color:var(--ef-coral);">Don't recolor the gradient</p>
+      </div>
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:8px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" style="height:40px;transform:scaleX(-1);" alt="">
+        <p style="font-size:13px;color:var(--ef-coral);">Don't flip or mirror</p>
+      </div>
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:8px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" style="height:40px;transform:rotate(15deg);opacity:0.9;" alt="">
+        <p style="font-size:13px;color:var(--ef-coral);">Don't rotate</p>
+      </div>
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:8px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" style="height:40px;filter:drop-shadow(0 0 8px #78CC44);" alt="">
+        <p style="font-size:13px;color:var(--ef-coral);">Don't add glow or effects</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     COLORS
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="colors">
+  <div class="container">
+    <p class="section-label">02 — Color</p>
+    <h2 class="section-title">Color Palette</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">The EarthFrame palette draws from deep forest ecosystems — rich blacks and greens anchor the brand, with the logo gradient (blue→teal→green) providing all primary accent energy.</p>
+
+    <!-- Brand gradient -->
+    <p class="component-section-title" style="margin-top:0;">Brand Gradient</p>
+    <div class="gradient-bar">
+      <span>#2468CC — EF Blue</span>
+      <span>#38B090 — EF Teal</span>
+      <span>#78CC44 — EF Green</span>
+    </div>
+    <p style="font-size:14px;color:var(--ef-sage);margin-bottom:56px;">CSS: <code style="font-family:var(--font-mono);font-size:13px;color:var(--ef-teal);">linear-gradient(90deg, #2468CC, #38B090, #78CC44)</code></p>
+
+    <!-- Primary brand swatches -->
+    <p class="component-section-title">Primary Brand Colors</p>
+    <div class="color-grid">
+      <div class="color-card">
+        <div class="color-swatch" style="background:#2468CC;"></div>
+        <div class="color-info">
+          <span class="color-name">EF Blue</span>
+          <span class="color-hex">#2468CC</span>
+          <span class="color-hex">RGB 36 104 204</span>
+          <span class="color-role">Logo, CTAs, links, data accent</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#38B090;"></div>
+        <div class="color-info">
+          <span class="color-name">EF Teal</span>
+          <span class="color-hex">#38B090</span>
+          <span class="color-hex">RGB 56 176 144</span>
+          <span class="color-role">Bullet markers, icons, dividers</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#78CC44;"></div>
+        <div class="color-info">
+          <span class="color-name">EF Green</span>
+          <span class="color-hex">#78CC44</span>
+          <span class="color-hex">RGB 120 204 68</span>
+          <span class="color-role">Logo tip, success states, emphasis</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#A8D4A8;"></div>
+        <div class="color-info">
+          <span class="color-name">Mist</span>
+          <span class="color-hex">#A8D4A8</span>
+          <span class="color-hex">RGB 168 212 168</span>
+          <span class="color-role">Headings on dark, large display</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#F2F7F2;border:1px solid #e0eae0;"></div>
+        <div class="color-info">
+          <span class="color-name">Stone</span>
+          <span class="color-hex">#F2F7F2</span>
+          <span class="color-hex">RGB 242 247 242</span>
+          <span class="color-role">Body text, off-white backgrounds</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Background swatches -->
+    <p class="component-section-title">Backgrounds & Structure</p>
+    <div class="color-grid">
+      <div class="color-card">
+        <div class="color-swatch" style="background:#090E09;"></div>
+        <div class="color-info">
+          <span class="color-name">Night</span>
+          <span class="color-hex">#090E09</span>
+          <span class="color-role">Hero slides, title screens</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#111A11;"></div>
+        <div class="color-info">
+          <span class="color-name">Forest</span>
+          <span class="color-hex">#111A11</span>
+          <span class="color-role">Primary content background</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#1C2E1C;"></div>
+        <div class="color-info">
+          <span class="color-name">Canopy</span>
+          <span class="color-hex">#1C2E1C</span>
+          <span class="color-role">Cards, panels, containers</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#6B9C6B;"></div>
+        <div class="color-info">
+          <span class="color-name">Sage</span>
+          <span class="color-hex">#6B9C6B</span>
+          <span class="color-role">Secondary text, captions, metadata</span>
+        </div>
+      </div>
+      <div class="color-card">
+        <div class="color-swatch" style="background:#D4924A;"></div>
+        <div class="color-info">
+          <span class="color-name">Amber</span>
+          <span class="color-hex">#D4924A</span>
+          <span class="color-role">Warnings, highlights, data contrast</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data visualization palette -->
+    <p class="component-section-title">Data Visualization Palettes</p>
+    <div style="display:flex;flex-direction:column;gap:20px;max-width:800px;">
+      <div>
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.06em;margin-bottom:8px;">PRIMARY — 6 categories</p>
+        <div class="data-palette">
+          <div class="data-palette-swatch" style="background:#2468CC;" title="#2468CC"></div>
+          <div class="data-palette-swatch" style="background:#78CC44;" title="#78CC44"></div>
+          <div class="data-palette-swatch" style="background:#38B090;" title="#38B090"></div>
+          <div class="data-palette-swatch" style="background:#D4924A;" title="#D4924A"></div>
+          <div class="data-palette-swatch" style="background:#CC5544;" title="#CC5544"></div>
+          <div class="data-palette-swatch" style="background:#7870CC;" title="#7870CC"></div>
+        </div>
+      </div>
+      <div>
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.06em;margin-bottom:8px;">SEQUENTIAL GREEN — continuous data</p>
+        <div class="data-palette">
+          <div class="data-palette-swatch" style="background:#1C2E1C;"></div>
+          <div class="data-palette-swatch" style="background:#2D4A2D;"></div>
+          <div class="data-palette-swatch" style="background:#3E6A3E;"></div>
+          <div class="data-palette-swatch" style="background:#5A8A5A;"></div>
+          <div class="data-palette-swatch" style="background:#78AA78;"></div>
+          <div class="data-palette-swatch" style="background:#A8D4A8;"></div>
+        </div>
+      </div>
+      <div>
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.06em;margin-bottom:8px;">DIVERGING — positive / negative</p>
+        <div class="data-palette">
+          <div class="data-palette-swatch" style="background:#2468CC;"></div>
+          <div class="data-palette-swatch" style="background:#4A88E0;"></div>
+          <div class="data-palette-swatch" style="background:#A0C8F0;"></div>
+          <div class="data-palette-swatch" style="background:#F2F7F2;"></div>
+          <div class="data-palette-swatch" style="background:#B0D4A0;"></div>
+          <div class="data-palette-swatch" style="background:#78AA78;"></div>
+          <div class="data-palette-swatch" style="background:#78CC44;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     TYPOGRAPHY
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="type">
+  <div class="container">
+    <p class="section-label">03 — Typography</p>
+    <h2 class="section-title">Type System</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">Two typefaces, one purpose: clarity at every scale. Space Grotesk brings geometric precision to headlines; DM Sans provides warmth and legibility for body copy.</p>
+
+    <!-- Font families -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;margin-bottom:72px;">
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;padding:36px 32px;">
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:20px;">DISPLAY</p>
+        <p style="font-family:var(--font-display);font-size:48px;font-weight:700;color:var(--ef-mist);line-height:1;margin-bottom:16px;">Aa</p>
+        <p style="font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--ef-mist);margin-bottom:8px;">Space Grotesk</p>
+        <p style="font-size:14px;color:var(--ef-sage);line-height:1.6;">Weights 400 · 500 · 600 · 700<br>Google Fonts</p>
+        <p style="font-family:var(--font-display);font-size:15px;color:var(--ef-sage);margin-top:20px;letter-spacing:0.02em;">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !@#$%&</p>
+      </div>
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;padding:36px 32px;">
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:20px;">BODY</p>
+        <p style="font-family:var(--font-body);font-size:48px;font-weight:400;color:var(--ef-mist);line-height:1;margin-bottom:16px;">Aa</p>
+        <p style="font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--ef-mist);margin-bottom:8px;">DM Sans</p>
+        <p style="font-size:14px;color:var(--ef-sage);line-height:1.6;">Weights 300 · 400 · 500<br>Google Fonts</p>
+        <p style="font-family:var(--font-body);font-size:15px;color:var(--ef-sage);margin-top:20px;letter-spacing:0.02em;">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 !@#$%&</p>
+      </div>
+      <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;padding:36px 32px;">
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:20px;">MONOSPACE</p>
+        <p style="font-family:var(--font-mono);font-size:48px;font-weight:500;color:var(--ef-mist);line-height:1;margin-bottom:16px;">01</p>
+        <p style="font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--ef-mist);margin-bottom:8px;">JetBrains Mono</p>
+        <p style="font-size:14px;color:var(--ef-sage);line-height:1.6;">Weights 400 · 500<br>Google Fonts — code &amp; data only</p>
+        <p style="font-family:var(--font-mono);font-size:15px;color:var(--ef-sage);margin-top:20px;">ABCDEFGHIJKLMNOP<br>abcdefghijklmnop<br>0123456789 #{}[]</p>
+      </div>
+    </div>
+
+    <!-- Type scale -->
+    <p class="component-section-title" style="margin-top:0;">Type Scale — Slides (1920×1080)</p>
+    <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;overflow:hidden;margin-bottom:56px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <th style="text-align:left;padding:16px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">ROLE</th>
+            <th style="text-align:left;padding:16px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">FONT</th>
+            <th style="text-align:left;padding:16px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">SIZE</th>
+            <th style="text-align:left;padding:16px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">WEIGHT</th>
+            <th style="text-align:left;padding:16px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">COLOR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">Display</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Space Grotesk</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">112px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">700</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Stone #F2F7F2</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">H1 — Slide Title</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Space Grotesk</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">72px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">700</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Mist #A8D4A8</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">H2 — Section</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Space Grotesk</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">52px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">600</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Mist #A8D4A8</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">Eyebrow</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Space Grotesk</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">22px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">500</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Teal #38B090 · all-caps · +0.18em</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">Body Large</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">DM Sans</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">28px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">300</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Stone #F2F7F2 · 85% opacity</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">Body</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">DM Sans</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">24px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">300</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Stone #F2F7F2 · 82% opacity</td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px;font-size:14px;color:var(--ef-mist);">Caption</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">DM Sans</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">18px</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">400</td>
+            <td style="padding:16px 24px;font-family:var(--font-mono);font-size:13px;color:var(--ef-sage);">Sage #6B9C6B</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Live specimens -->
+    <p class="component-section-title">Live Specimens</p>
+    <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;padding:56px 64px;display:flex;flex-direction:column;gap:40px;">
+      <div>
+        <p style="font-family:var(--font-mono);font-size:11px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:12px;">DISPLAY — 112px 700</p>
+        <p style="font-family:var(--font-display);font-size:72px;font-weight:700;letter-spacing:-0.02em;color:var(--ef-stone);line-height:1;">Regenerative AI</p>
+      </div>
+      <div>
+        <p style="font-family:var(--font-mono);font-size:11px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:12px;">EYEBROW — 15px 500 CAPS</p>
+        <p style="font-family:var(--font-display);font-size:15px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;color:var(--ef-teal);">Mission &amp; Vision</p>
+      </div>
+      <div>
+        <p style="font-family:var(--font-mono);font-size:11px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:12px;">H2 — 38px 600</p>
+        <p style="font-family:var(--font-display);font-size:38px;font-weight:600;color:var(--ef-mist);line-height:1.1;">Sovereign digital infrastructure<br>for Earth's most precious data</p>
+      </div>
+      <div>
+        <p style="font-family:var(--font-mono);font-size:11px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:12px;">BODY LARGE — 20px 300</p>
+        <p style="font-family:var(--font-body);font-size:20px;font-weight:300;color:var(--ef-stone);opacity:0.85;line-height:1.65;max-width:600px;">EarthFrame is a Public Benefit Corporation building technologies to reduce the energy and environmental footprint of large-scale AI systems while empowering communities.</p>
+      </div>
+      <div>
+        <p style="font-family:var(--font-mono);font-size:11px;color:var(--ef-teal);letter-spacing:0.1em;margin-bottom:12px;">CAPTION — 14px 400</p>
+        <p style="font-family:var(--font-body);font-size:14px;font-weight:400;color:var(--ef-sage);">Source: EarthFrame Annual Impact Report, 2025 · earthframe.com</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SPACING
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="spacing">
+  <div class="container">
+    <p class="section-label">04 — Spacing</p>
+    <h2 class="section-title">Spacing &amp; Grid</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">All spacing follows an 8px base grid. Use multiples of 8 for all margins, padding, and gaps.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;">
+      <div>
+        <p class="component-section-title" style="margin-top:0;">Spacing Scale</p>
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <div class="spacing-row"><span class="spacing-token">--space-1</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:8px;"></div><span class="spacing-value">8px</span><span class="spacing-use">Icon gaps, tight inline</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-2</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:16px;"></div><span class="spacing-value">16px</span><span class="spacing-use">Label to field</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-3</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:24px;"></div><span class="spacing-value">24px</span><span class="spacing-use">List item gap</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-4</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:32px;"></div><span class="spacing-value">32px</span><span class="spacing-use">Card padding</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-6</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:48px;"></div><span class="spacing-value">48px</span><span class="spacing-use">Section elements</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-8</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:64px;"></div><span class="spacing-value">64px</span><span class="spacing-use">Side margins</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-10</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:80px;"></div><span class="spacing-value">80px</span><span class="spacing-use">Slide padding</span></div></div>
+          <div class="spacing-row"><span class="spacing-token">--space-15</span><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:120px;"></div><span class="spacing-value">120px</span><span class="spacing-use">Major section gaps</span></div></div>
+        </div>
+      </div>
+      <div>
+        <p class="component-section-title" style="margin-top:0;">Border Radius</p>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div style="display:flex;align-items:center;gap:20px;">
+            <div style="width:64px;height:40px;background:var(--ef-canopy);border:1px solid var(--ef-sage);border-radius:4px;"></div>
+            <div><p style="font-family:var(--font-mono);font-size:13px;color:var(--ef-teal);">4px</p><p style="font-size:13px;color:var(--ef-sage);">Small UI — badges, tags, inline</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:20px;">
+            <div style="width:64px;height:40px;background:var(--ef-canopy);border:1px solid var(--ef-sage);border-radius:6px;"></div>
+            <div><p style="font-family:var(--font-mono);font-size:13px;color:var(--ef-teal);">6px</p><p style="font-size:13px;color:var(--ef-sage);">Buttons, inputs</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:20px;">
+            <div style="width:64px;height:40px;background:var(--ef-canopy);border:1px solid var(--ef-sage);border-radius:10px;"></div>
+            <div><p style="font-family:var(--font-mono);font-size:13px;color:var(--ef-teal);">10px</p><p style="font-size:13px;color:var(--ef-sage);">Cards, panels, dialogs</p></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:20px;">
+            <div style="width:64px;height:40px;background:var(--ef-canopy);border:1px solid var(--ef-sage);border-radius:100px;"></div>
+            <div><p style="font-family:var(--font-mono);font-size:13px;color:var(--ef-teal);">pill</p><p style="font-size:13px;color:var(--ef-sage);">Badges, toggles, chips</p></div>
+          </div>
+        </div>
+        <p class="component-section-title">Slide Margins (1920×1080)</p>
+        <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:8px;padding:24px 28px;">
+          <p style="font-size:14px;color:var(--ef-stone);line-height:1.9;font-family:var(--font-mono);">
+            Top / Bottom:  <span style="color:var(--ef-teal);">80px</span><br>
+            Left / Right:  <span style="color:var(--ef-teal);">100px</span><br>
+            Left (accent): <span style="color:var(--ef-teal);">140px</span> (when accent bar present)<br>
+            Footer clear:  <span style="color:var(--ef-teal);">44px</span> from bottom
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     COMPONENTS
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="components">
+  <div class="container">
+    <p class="section-label">05 — Components</p>
+    <h2 class="section-title">UI Components</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">Core building blocks for digital and document contexts. All components inherit from the design tokens above.</p>
+
+    <p class="component-section-title" style="margin-top:0;">Buttons</p>
+    <div class="component-row">
+      <a class="ef-btn ef-btn-primary" href="#">Primary Action</a>
+      <a class="ef-btn ef-btn-secondary" href="#">Secondary</a>
+      <a class="ef-btn ef-btn-green" href="#">Positive / Go</a>
+      <a class="ef-btn ef-btn-ghost" href="#">Ghost</a>
+    </div>
+
+    <p class="component-section-title">Badges &amp; Status</p>
+    <div class="component-row">
+      <span class="ef-badge ef-badge-green"><span class="ef-badge-dot"></span>Active</span>
+      <span class="ef-badge ef-badge-blue"><span class="ef-badge-dot"></span>In Progress</span>
+      <span class="ef-badge ef-badge-teal">Regenerative</span>
+      <span class="ef-badge ef-badge-amber"><span class="ef-badge-dot"></span>Review Needed</span>
+    </div>
+
+    <p class="component-section-title">Cards</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-bottom:48px;">
+      <div class="ef-card ef-card-accent">
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);letter-spacing:0.1em;">INFRASTRUCTURE</p>
+        <p style="font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ef-mist);">Data Sovereignty</p>
+        <p style="font-size:15px;color:var(--ef-stone);opacity:0.75;line-height:1.6;">Full control and governance over your data, on your infrastructure.</p>
+      </div>
+      <div class="ef-card" style="border-top:3px solid var(--ef-blue);">
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-blue);letter-spacing:0.1em;">AI PLATFORM</p>
+        <p style="font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ef-mist);">Regenerative Models</p>
+        <p style="font-size:15px;color:var(--ef-stone);opacity:0.75;line-height:1.6;">Foundation models trained for efficiency and local deployment.</p>
+      </div>
+      <div class="ef-card" style="border-top:3px solid var(--ef-green);">
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ef-green);letter-spacing:0.1em;">IMPACT</p>
+        <p style="font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--ef-mist);">94% Less Energy</p>
+        <p style="font-size:15px;color:var(--ef-stone);opacity:0.75;line-height:1.6;">Radical efficiency versus conventional cloud AI infrastructure.</p>
+      </div>
+    </div>
+
+    <p class="component-section-title">Gradient Bar — Brand Signature</p>
+    <p style="font-size:15px;color:var(--ef-sage);max-width:600px;margin-bottom:24px;">The 3-stop gradient bar (blue → teal → green) is EarthFrame's most distinctive graphic element. Use it as a top or bottom edge rule on all slides and key documents.</p>
+    <div style="height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ef-blue),var(--ef-teal),var(--ef-green));margin-bottom:8px;"></div>
+    <div style="height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ef-blue),var(--ef-teal),var(--ef-green));margin-bottom:8px;width:60px;"></div>
+    <p style="font-size:13px;color:var(--ef-sage);">6px for slide edges / section dividers — 4px (60px wide) for inline decorative rules</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     IMAGERY
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="imagery">
+  <div class="container">
+    <p class="section-label">06 — Imagery</p>
+    <h2 class="section-title">Photography &amp; Imagery</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">EarthFrame imagery is drawn from the natural world — deep, moody, high-contrast. Dark overlays connect photography to the brand palette while keeping text legible.</p>
+
+    <div class="photo-grid" style="margin-bottom:32px;">
+      <div class="photo-slot" style="height:320px;">
+        <img src="uploads/teemu-paananen-OOE4xAnBhKo-unsplash.jpg" alt="Fern background — the EarthFrame hero image">
+        <div style="position:absolute;inset:0;background:rgba(9,14,9,0.4);display:flex;flex-direction:column;justify-content:flex-end;padding:24px;">
+          <span class="ef-badge ef-badge-green" style="width:fit-content;">Hero</span>
+        </div>
+      </div>
+      <div class="photo-slot">
+        <div class="photo-ph">
+          <span>Deep forest / moss</span>
+          <span style="opacity:0.6;">Dark-key, nature macro</span>
+        </div>
+      </div>
+      <div class="photo-slot">
+        <div class="photo-ph">
+          <span>Water / ocean</span>
+          <span style="opacity:0.6;">Teal and blue tones</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;">
+      <div style="background:var(--ef-forest);border-radius:10px;padding:32px 36px;border:1px solid rgba(56,176,144,0.25);">
+        <p style="font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--ef-teal);margin-bottom:16px;">Choose photos that…</p>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;">
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-teal);">✓</span>Feature nature: ferns, moss, forests, water, soil</li>
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-teal);">✓</span>Are dark-keyed with rich shadows and deep blacks</li>
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-teal);">✓</span>Have dominant green, teal, or blue tones</li>
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-teal);">✓</span>Convey scale and depth — macro or wide aerial</li>
+        </ul>
+      </div>
+      <div style="background:var(--ef-forest);border-radius:10px;padding:32px 36px;border:1px solid rgba(204,85,68,0.2);">
+        <p style="font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--ef-coral);margin-bottom:16px;">Avoid photos that…</p>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;">
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-coral);">✕</span>Are brightly lit, washed-out, or high-key</li>
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-coral);">✕</span>Show stereotyped tech imagery (glowing servers, blue holograms)</li>
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-coral);">✕</span>Clip-art or AI-generated generic stock</li>
+          <li style="font-size:15px;color:var(--ef-stone);opacity:0.85;padding-left:22px;position:relative;line-height:1.5;"><span style="position:absolute;left:0;color:var(--ef-coral);">✕</span>Warm orange or heavily red-toned scenes</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top:32px;background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;padding:32px 36px;">
+      <p style="font-family:var(--font-display);font-size:15px;font-weight:600;color:var(--ef-mist);margin-bottom:12px;">Overlay rule</p>
+      <p style="font-size:15px;color:var(--ef-stone);opacity:0.8;line-height:1.65;">When placing text over photography, always apply a dark overlay of <code style="font-family:var(--font-mono);font-size:13px;color:var(--ef-teal);">rgba(9,14,9, 0.40–0.60)</code> to preserve contrast. Never place text over unmodified photography.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     VOICE & TONE
+═══════════════════════════════════════════════ -->
+<section class="guide-section" id="voice">
+  <div class="container">
+    <p class="section-label">07 — Voice</p>
+    <h2 class="section-title">Voice &amp; Tone</h2>
+    <hr class="grad-rule">
+    <p class="section-desc">EarthFrame speaks with earned conviction — grounded, precise, and genuinely hopeful. We are not cheerleaders; we are stewards.</p>
+
+    <div class="vt-grid" style="margin-bottom:48px;">
+      <div class="vt-card vt-card-do">
+        <p class="vt-label vt-label-do">Write like this</p>
+        <ul class="vt-items">
+          <li>Direct and declarative: "EarthFrame cuts inference energy by 94%."</li>
+          <li>Mission-grounded: connect every claim back to the environmental or sovereignty benefit.</li>
+          <li>Technically confident without jargon — you can say "inference" but explain what it costs.</li>
+          <li>Respectful of the communities whose data you're protecting — never paternalistic.</li>
+          <li>Quietly ambitious: the scale of the mission speaks for itself.</li>
+        </ul>
+      </div>
+      <div class="vt-card vt-card-dont">
+        <p class="vt-label vt-label-dont">Avoid this</p>
+        <ul class="vt-items">
+          <li>Hyperbole: "revolutionary," "world-changing," "unprecedented" — show, don't proclaim.</li>
+          <li>Corporate filler: "leveraging synergies," "best-in-class solutions."</li>
+          <li>Greenwashing language: vague sustainability claims without data to back them up.</li>
+          <li>Aggressive urgency ("Act now!") — EarthFrame is measured and long-term in thinking.</li>
+          <li>Anthropomorphizing AI or overpromising what models can do.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="component-section-title">Naming Conventions</p>
+    <div style="background:var(--ef-forest);border:1px solid var(--ef-canopy);border-radius:10px;overflow:hidden;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <th style="text-align:left;padding:14px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">USE</th>
+            <th style="text-align:left;padding:14px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">CORRECT</th>
+            <th style="text-align:left;padding:14px 24px;font-family:var(--font-mono);font-size:12px;color:var(--ef-teal);font-weight:500;letter-spacing:0.08em;">AVOID</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-mist);">Company name</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-stone);">EarthFrame</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-sage);">Earthframe · earthframe · Earth Frame · EF</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-mist);">Wordmark display</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-stone);">EARTHFRAME (spaced caps)</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-sage);">EarthFrame in wordmark position</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--ef-canopy);">
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-mist);">Tagline</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-stone);">Regenerative AI</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-sage);">Green AI · Eco AI · Sustainable AI</td>
+          </tr>
+          <tr>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-mist);">Company type</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-stone);">Public Benefit Corporation</td>
+            <td style="padding:14px 24px;font-size:14px;color:var(--ef-sage);">Non-profit · NGO · startup</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="container">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <img src="uploads/EarthFrame-Leaf-Logo-Transparent.png" style="height:28px;" alt="">
+      <p style="font-family:var(--font-display);font-size:14px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--ef-mist);">EarthFrame</p>
+    </div>
+    <p>Brand Guidelines v1.0 — June 2026</p>
+    <p>earthframe.com</p>
+  </div>
+  <div style="height:4px;background:linear-gradient(90deg,var(--ef-blue),var(--ef-teal),var(--ef-green));margin-top:32px;"></div>
+</footer>
+
+</body>
+</html>

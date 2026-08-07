@@ -43,7 +43,7 @@ services:
     restart: unless-stopped
     depends_on:
       - nginx
-    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN} --protocol http2
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN}
     networks:

@@ -52,6 +52,22 @@ Internet → Cloudflare → cloudflared → nginx → FastAPI aggregator
 - `rollups/*/_open.json` — in-progress bucket only
 - `aggregator.db` — operational state only (no history tables)
 
+## Makefile targets
+
+The `Makefile` provides convenient shortcuts for common operations:
+
+| Target | Description |
+|--------|-------------|
+| `make up` | Start the stack (equivalent to `./up.sh up -d`) |
+| `make down` | Stop the stack |
+| `make restart`| Restart the aggregator and nginx services |
+| `make logs` | Stream logs from all services |
+| `make verify` | **Check if nodes in `nodes.yaml` are reachable** |
+| `make health` | Check the aggregator API health status |
+| `make status` | Show current fleet power and per-node status |
+| `make check` | Run both `verify` and `health` checks |
+| `make clean-data` | **Wipe all persistent telemetry data** (prompted) |
+
 ## Node configuration
 
 | Field | Required | Description |
@@ -82,6 +98,14 @@ On tailnet nodes, set `ALLOWED_IPS` to the aggregator host's Tailscale IP in `de
 | `GET /api/v1/public/nodes` | — | Configured fleet registry |
 | `GET /api/v1/*` | Bearer (if token set) | Same data for programmatic access |
 
+## Administration
+
+See **[ADMIN.md](ADMIN.md)** for detailed guides on:
+*   **Host migration** — Moving the dashboard to a new machine.
+*   **Backup & Restore** — Keeping your telemetry data safe.
+*   **Troubleshooting** — Fixing connectivity and DNS issues.
+*   **Node Management** — Adding and removing machines from the fleet.
+
 ## Local development (no Docker)
 
 ```sh
@@ -91,13 +115,6 @@ AGGREGATOR_DATA_DIR=/tmp/aggregator-data \
 AGGREGATOR_NODES_CONFIG=../config/nodes.yaml \
 python -m aggregator
 ```
-
-## Host migration
-
-1. `docker compose stop aggregator` (seals buckets, flushes data)
-2. `rsync -a` the `aggregator-data` volume (or bind-mounted `data/`) to the new host
-3. Copy `config/nodes.yaml` and `.env`
-4. `./up.sh up -d`
 
 ## Tests
 

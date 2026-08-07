@@ -31,14 +31,19 @@ class CollectorLoop:
             self._task = None
 
     async def _run(self) -> None:
-        interval = max(5, self.nodes.poll_interval_seconds)
+        interval = self.nodes.poll_interval_seconds
         while not self._stop.is_set():
+            start_time = asyncio.get_event_loop().time()
             try:
                 await self._poll_once()
             except Exception:
                 logger.exception("poll cycle failed")
+            
+            elapsed = asyncio.get_event_loop().time() - start_time
+            sleep_time = max(0.1, interval - elapsed)
+            
             try:
-                await asyncio.wait_for(self._stop.wait(), timeout=interval)
+                await asyncio.wait_for(self._stop.wait(), timeout=sleep_time)
             except asyncio.TimeoutError:
                 pass
 

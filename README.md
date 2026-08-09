@@ -6,6 +6,8 @@ and exposes instantaneous power and cumulative energy through a REST API.
 
 ## Quick start
 
+**Note**: before building from source, you'll need to install Rust and Cargo. For instructions, see [https://rust-lang.org/tools/install/](https://rust-lang.org/tools/install/).
+
 Download a release binary from [GitHub Releases](https://github.com/EarthFrame/warpt-daemon/releases), or build from source:
 
 ```sh

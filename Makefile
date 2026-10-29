@@ -1,4 +1,4 @@
-.PHONY: help build release release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service tray-dev tray-release deb bump-version aggregator-dev aggregator-test
+.PHONY: help build release release-static release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service tray-dev tray-release deb bump-version aggregator-dev aggregator-test sbom
 
 help:
 	@echo "Usage: make <target>"
@@ -6,10 +6,12 @@ help:
 	@echo "Node toolchain (Rust):"
 	@echo "  build              Debug build of warptctl"
 	@echo "  release            Optimised build of warptctl (daemon + CLI + measure)"
+	@echo "  release-static     Statically linked Linux binary (musl)"
 	@echo "  release-no-gpu     Optimised build without NVML (smaller binary)"
 	@echo "  install            Build and install warptctl + symlinks to $(PREFIX)/bin"
 	@echo "  install-linux-service  Install and enable systemd unit (Linux)"
 	@echo "  deb                Build Debian package (dist/warptctl_*.deb)"
+	@echo "  sbom               Generate Software Bill of Materials (SPDX 2.3 & CycloneDX 1.5)"
 	@echo "  run                Run daemon in debug mode (RUST_LOG=debug)"
 	@echo "  test               Run unit tests (cargo test)"
 	@echo "  test-integration   Run integration tests (requires running daemon)"
@@ -58,6 +60,18 @@ aggregator-test:
 
 test-all: test test-integration aggregator-test
 	@echo "All tests complete!"
+
+sbom:
+	@mkdir -p dist
+	@if command -v cargo-cyclonedx >/dev/null 2>&1; then \
+		echo "Generating official Rust CycloneDX SBOM via cargo-cyclonedx..."; \
+		cargo cyclonedx -p warptctl --format json --spec-version 1.5 --output-pattern dist/warptctl.cdx.json 2>/dev/null || true; \
+	fi
+	@echo "Generating comprehensive multi-language SBOMs (SPDX 2.3 & CycloneDX 1.5)..."
+	@python3 scripts/generate_sbom.py --out-dir dist
+	@echo ""
+	@echo "Generated SBOM artifacts in dist/:"
+	@ls -lh dist/*.json 2>/dev/null || true
 
 lint:
 	CARGO_TARGET_DIR=./target cargo clippy -p warptctl -- -D warnings

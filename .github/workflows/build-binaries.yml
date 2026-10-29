@@ -78,6 +78,10 @@ jobs:
           rm -rf "${PKG_DIR}"
           ls -lh dist/
 
+      - name: Generate Software Bill of Materials (SBOM)
+        run: |
+          python3 scripts/generate_sbom.py --out-dir dist
+
       - uses: actions/upload-artifact@v4
         with:
           name: warptctl-linux-amd64
@@ -85,6 +89,8 @@ jobs:
             dist/warptctl-linux-amd64
             dist/powermeasure-linux-amd64
             dist/*.deb
+            dist/*.spdx.json
+            dist/*.cdx.json
           if-no-files-found: error
 
   macos:

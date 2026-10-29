@@ -177,6 +177,24 @@ make test              # Run Rust unit tests
 make aggregator-test   # Run Python aggregator test suite
 make test-integration  # Run integration tests against a running daemon
 make lint              # Check code formatting & clippy
+make sbom              # Generate SPDX 2.3 & CycloneDX 1.5 SBOMs in dist/
 ```
+
+---
+
+## 6. Software Bill of Materials (SBOM)
+
+For enterprise security compliance and vulnerability scanning (Trivy, Grype, Snyk, Dependency-Track):
+
+```sh
+make sbom
+```
+Generates standardized, machine-readable manifests under `dist/`:
+- **`dist/warptctl.cdx.json`**: CycloneDX 1.5 JSON (OWASP) for the node binary
+- **`dist/warptctl.spdx.json`**: SPDX 2.3 JSON (ISO/IEC 5962:2021)
+- **`dist/warpt-full.cdx.json`**: CycloneDX 1.5 JSON covering all workspace components
+- **`dist/warpt-full.spdx.json`**: SPDX 2.3 JSON covering all workspace components
+
+Pre-built SBOM manifests and checksums (`SHA256SUMS`) are published with every GitHub release.
 
 License: [MIT](LICENSE) · EarthFrame Corporation

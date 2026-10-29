@@ -62,7 +62,10 @@ pre-commit run --all-files
 
 ## Releases
 
-Release binaries are produced when a maintainer pushes a version tag (for example, `v0.2.0`). See [`.github/workflows/README.md`](.github/workflows/README.md) for details.
+Release binaries and compliance artifacts are produced when a maintainer pushes a version tag (for example, `v0.2.0`). See [`.github/workflows/README.md`](.github/workflows/README.md) for details. Releases automatically include:
+- Cross-platform release binaries and `.deb` packages
+- Cryptographic checksums (`SHA256SUMS`)
+- Machine-readable Software Bill of Materials in **SPDX 2.3** and **CycloneDX 1.5** formats (generated via `make sbom`)
 
 ## Reporting issues
 

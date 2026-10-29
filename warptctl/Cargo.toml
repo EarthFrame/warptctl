@@ -1,0 +1,53 @@
+[package]
+name = "warptctl"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/EarthFrame/warpt-daemon"
+description = "Node-level power measurement daemon and CLI for Warpt"
+
+[lib]
+name = "warptctl"
+path = "src/lib.rs"
+
+[[bin]]
+name = "warptctl"
+path = "src/main.rs"
+
+[[bin]]
+name = "warpt-power-daemon"
+path = "src/bin/daemon_compat.rs"
+
+[[bin]]
+name = "powermeasure"
+path = "src/bin/measure_compat.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "process"] }
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "http2", "json", "matched-path"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tower-http = { version = "0.6", features = ["trace", "timeout", "compression-gzip", "cors"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+toml = "0.8"
+dyn-clone = "1.0"
+sysinfo = "0.33"
+utoipa = { version = "5", features = ["axum_extras"] }
+utoipa-swagger-ui = { version = "9", features = ["axum"] }
+utoipa-axum = "0.2"
+clap = { version = "4", features = ["derive", "cargo"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.52", features = ["Win32_System_Power", "Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_WindowsProgramming"] }
+wmi = { version = "0.14", optional = true }
+
+[dependencies.nvml-wrapper]
+version = "0.10"
+optional = true
+
+[features]
+default = ["nvidia"]
+nvidia = ["dep:nvml-wrapper"]
+wmi = ["dep:wmi"]

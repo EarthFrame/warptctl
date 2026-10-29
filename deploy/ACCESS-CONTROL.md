@@ -4,6 +4,8 @@ Who can reach what in the warpt-daemon deployment stack, how to give collaborato
 
 For the production security checklist, see **[SECURITY.md](SECURITY.md)**. This document is the access-model deep dive.
 
+**Push-first fleets:** compute nodes are not reachable from the internet; the aggregator accepts **`POST /api/v1/ingest`** with per-node Bearer secrets after join. See **[FLEET-ONBOARDING.md](FLEET-ONBOARDING.md)**. The diagram below describes the **legacy pull** path where the collector polls node APIs through daemon-edge.
+
 ---
 
 ## Overview
@@ -11,10 +13,10 @@ For the production security checklist, see **[SECURITY.md](SECURITY.md)**. This 
 The fleet has three distinct audiences:
 
 1. **The public** — views the aggregator dashboard (fleet totals, charts).
-2. **Collaborators** — use the aggregator HTTP API programmatically (scripts, integrations).
-3. **The aggregator** — polls per-node power APIs; the only system that should reach node endpoints in production.
+2. **Collaborators** — use the aggregator HTTP API programmatically (scripts, integrations, tray fleet mode).
+3. **Fleet data plane** — **push:** nodes POST to `/api/v1/ingest` with node secrets; **legacy pull:** aggregator polls per-node APIs (daemon-edge only).
 
-Individual node daemons are **not** for public or collaborator access. They are locked to aggregator egress IPs.
+Individual node daemons are **not** for public or collaborator access. On legacy pull deployments they are locked to aggregator egress IPs via `ALLOWED_IPS`.
 
 ```mermaid
 flowchart TB
@@ -46,16 +48,18 @@ flowchart TB
 
 ### Surface summary
 
-| Surface | Intended audience | Mechanism today | Target (not yet implemented) |
-|---------|-------------------|-----------------|------------------------------|
-| Node `/public/v1/warpt/*` | Aggregator only | `ALLOWED_IPS` in [daemon-edge](daemon-edge/) | Same; comma-separated aggregator egress IPs |
-| Dashboard `/` + `/static` | Public | No auth | No auth |
-| Aggregator API `/api/v1/*` | Collaborators | Optional single `AGGREGATOR_API_TOKEN` | Multi-token file + Bearer; separate `/api/v1/public/*` for dashboard |
-| Cloudflare `TUNNEL_TOKEN` | Operators only | `.env` on each host | Same |
+| Surface | Intended audience | Mechanism today | Notes |
+|---------|-------------------|-----------------|-------|
+| Node `/public/v1/warpt/*` | Legacy pull only | `ALLOWED_IPS` in [daemon-edge](daemon-edge/) | Not used on push-first nodes (loopback only) |
+| `POST /api/v1/fleet/join` | New nodes | `enrollment_token` in body | Issued via admin API |
+| `POST /api/v1/ingest` | Registered nodes | Bearer `node_secret` | Push metrics |
+| Dashboard `/` + `/static` | Public | No auth (optional protect) | EarthFrame-branded UI |
+| Aggregator API `/api/v1/*` | Collaborators / admin | Optional `AGGREGATOR_API_TOKEN` | Admin PATCH for fleet/node policy |
+| Cloudflare `TUNNEL_TOKEN` | Operators only | `.env` on edge hosts | Legacy / public HTTPS edge |
 
 ---
 
-## Node lockdown (daemon-edge)
+## Node lockdown (daemon-edge, legacy pull)
 
 Per-node APIs exist so the aggregator can poll them. They must not be scraped by the public or by collaborators.
 

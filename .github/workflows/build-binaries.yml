@@ -27,13 +27,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools curl jq bc
 
       - name: Build static binary
-        run: cargo build --release --target x86_64-unknown-linux-musl
+        run: cargo build --release --target x86_64-unknown-linux-musl -p warptctl
 
       - name: Integration tests
         run: |
-          BINARY="target/x86_64-unknown-linux-musl/release/warpt-power-daemon"
+          BINARY="target/x86_64-unknown-linux-musl/release/warptctl"
           chmod +x "$BINARY"
-          POWER_DAEMON_TEST_MODE=true POWER_DAEMON_ADDR=127.0.0.1:8080 "$BINARY" &
+          POWER_DAEMON_TEST_MODE=true POWER_DAEMON_ADDR=127.0.0.1:8080 "$BINARY" daemon &
           DAEMON_PID=$!
           trap 'kill "$DAEMON_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do
@@ -49,13 +49,42 @@ jobs:
         run: |
           mkdir -p dist
           install -m 755 \
-            target/x86_64-unknown-linux-musl/release/warpt-power-daemon \
-            dist/warpt-power-daemon-linux-amd64
+            target/x86_64-unknown-linux-musl/release/warptctl \
+            dist/warptctl-linux-amd64
+          # Compatibility symlink/copy
+          cp dist/warptctl-linux-amd64 dist/powermeasure-linux-amd64
+
+      - name: Build Debian package (.deb)
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF" ]; then
+            VERSION=$(cat VERSION 2>/dev/null || echo "0.2.0")
+          fi
+          PKG_VERSION="${VERSION}-1"
+          ARCH=$(dpkg --print-architecture)
+          PKG_DIR="warptctl-${PKG_VERSION}"
+
+          mkdir -p "${PKG_DIR}/usr/bin" "${PKG_DIR}/lib/systemd/system" "${PKG_DIR}/DEBIAN"
+          cp dist/warptctl-linux-amd64 "${PKG_DIR}/usr/bin/warptctl"
+          ln -sf warptctl "${PKG_DIR}/usr/bin/powermeasure"
+          ln -sf warptctl "${PKG_DIR}/usr/bin/warpt-power-daemon"
+          cp deploy/systemd/warptctl.service "${PKG_DIR}/lib/systemd/system/warptctl.service"
+          cp debian/control "${PKG_DIR}/DEBIAN/control"
+          cp debian/warpt-power-daemon.postinst "${PKG_DIR}/DEBIAN/postinst"
+          cp debian/warpt-power-daemon.postrm "${PKG_DIR}/DEBIAN/postrm"
+          chmod 755 "${PKG_DIR}/DEBIAN/postinst" "${PKG_DIR}/DEBIAN/postrm"
+
+          dpkg-deb --build "${PKG_DIR}" "dist/warptctl_${PKG_VERSION}_${ARCH}.deb"
+          rm -rf "${PKG_DIR}"
+          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: warpt-power-daemon-linux-amd64
-          path: dist/warpt-power-daemon-linux-amd64
+          name: warptctl-linux-amd64
+          path: |
+            dist/warptctl-linux-amd64
+            dist/powermeasure-linux-amd64
+            dist/*.deb
           if-no-files-found: error
 
   macos:
@@ -75,25 +104,31 @@ jobs:
 
       - name: Build release binaries
         run: |
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
+          cargo build --release --target aarch64-apple-darwin -p warptctl
+          cargo build --release --target x86_64-apple-darwin -p warptctl
 
       - name: Stage artifacts
         run: |
           mkdir -p dist
-          install -m 755 target/aarch64-apple-darwin/release/warpt-power-daemon dist/warpt-power-daemon-macos-arm64
-          install -m 755 target/x86_64-apple-darwin/release/warpt-power-daemon dist/warpt-power-daemon-macos-amd64
+          install -m 755 target/aarch64-apple-darwin/release/warptctl dist/warptctl-macos-arm64
+          install -m 755 target/x86_64-apple-darwin/release/warptctl dist/warptctl-macos-amd64
+          cp dist/warptctl-macos-arm64 dist/powermeasure-macos-arm64
+          cp dist/warptctl-macos-amd64 dist/powermeasure-macos-amd64
 
       - uses: actions/upload-artifact@v4
         with:
-          name: warpt-power-daemon-macos-arm64
-          path: dist/warpt-power-daemon-macos-arm64
+          name: warptctl-macos-arm64
+          path: |
+            dist/warptctl-macos-arm64
+            dist/powermeasure-macos-arm64
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
-          name: warpt-power-daemon-macos-amd64
-          path: dist/warpt-power-daemon-macos-amd64
+          name: warptctl-macos-amd64
+          path: |
+            dist/warptctl-macos-amd64
+            dist/powermeasure-macos-amd64
           if-no-files-found: error
 
   windows:
@@ -112,16 +147,19 @@ jobs:
           key: windows-msvc
 
       - name: Build release binary
-        run: cargo build --release --target x86_64-pc-windows-msvc
+        run: cargo build --release --target x86_64-pc-windows-msvc -p warptctl
 
       - name: Stage artifact
         shell: bash
         run: |
           mkdir -p dist
-          cp target/x86_64-pc-windows-msvc/release/warpt-power-daemon.exe dist/warpt-power-daemon-windows-amd64.exe
+          cp target/x86_64-pc-windows-msvc/release/warptctl.exe dist/warptctl-windows-amd64.exe
+          cp dist/warptctl-windows-amd64.exe dist/powermeasure-windows-amd64.exe
 
       - uses: actions/upload-artifact@v4
         with:
-          name: warpt-power-daemon-windows-amd64
-          path: dist/warpt-power-daemon-windows-amd64.exe
+          name: warptctl-windows-amd64
+          path: |
+            dist/warptctl-windows-amd64.exe
+            dist/powermeasure-windows-amd64.exe
           if-no-files-found: error

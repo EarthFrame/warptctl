@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon
+    getent group powercap >/dev/null || groupadd powercap
+    usermod -aG powercap warpt-power-daemon 2>/dev/null || true
+
+    mkdir -p /etc/warpt
+    if [ ! -f /etc/warpt/config.toml ]; then
+        cat <<'EOF' > /etc/warpt/config.toml
+[daemon]
+addr = "127.0.0.1:8080"
+sample_interval_ms = 1000
+mask_hostname = true
+
+[fleet]
+push_enabled = false
+allow_remote_policy = true
+EOF
+        chmod 644 /etc/warpt/config.toml
+    fi
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable --now warptctl.service >/dev/null 2>&1 || true
+    fi
+fi
+
+#DEBHELPER#
+
+exit 0

@@ -1,0 +1,11 @@
+warptctl (0.2.0-1) unstable; urgency=low
+
+  * Release warptctl v0.2.0 with unified daemon, CLI, and measure tools.
+
+ -- EarthFrame Corporation <support@earthframe.com>  Thu, 29 Oct 2026 14:00:00 +0000
+
+warpt-power-daemon (0.1.0-1) unstable; urgency=low
+
+  * Initial release of warpt-power-daemon.
+
+ -- Eric T. Dawson <support@earthframe.com>  Thu, 29 Oct 2026 12:00:00 +0000

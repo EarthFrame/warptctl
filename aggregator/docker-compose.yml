@@ -1,0 +1,18 @@
+services:
+  aggregator:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      AGGREGATOR_API_TOKEN: ${AGGREGATOR_API_TOKEN:-}
+      AGGREGATOR_DATA_DIR: /data
+      AGGREGATOR_DEFAULT_PUSH_INTERVAL_SECS: ${AGGREGATOR_DEFAULT_PUSH_INTERVAL_SECS:-60}
+      AGGREGATOR_DEFAULT_PUSH_PAYLOAD: ${AGGREGATOR_DEFAULT_PUSH_PAYLOAD:-summary}
+      AGGREGATOR_REQUIRE_NODE_APPROVAL: ${AGGREGATOR_REQUIRE_NODE_APPROVAL:-false}
+      AGGREGATOR_DATABASE_URL: ${AGGREGATOR_DATABASE_URL:-}
+    volumes:
+      - warpt-data:/data
+
+volumes:
+  warpt-data:

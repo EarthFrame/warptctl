@@ -431,6 +431,48 @@ test_concurrent() {
     fi
 }
 
+test_warptctl_cli() {
+    log_info "Testing warptctl CLI commands..."
+    local warptctl_bin=""
+    if [[ -x "target/debug/warptctl" ]]; then
+        warptctl_bin="target/debug/warptctl"
+    elif [[ -x "../target/debug/warptctl" ]]; then
+        warptctl_bin="../target/debug/warptctl"
+    elif [[ -x "target/release/warptctl" ]]; then
+        warptctl_bin="target/release/warptctl"
+    elif [[ -x "../target/release/warptctl" ]]; then
+        warptctl_bin="../target/release/warptctl"
+    fi
+
+    if [[ -z "$warptctl_bin" ]]; then
+        log_warn "warptctl binary not found, skipping CLI tests"
+        return 0
+    fi
+
+    local daemon_url="http://${TEST_ADDR}"
+
+    # Test status
+    local status_out
+    status_out=$("$warptctl_bin" --daemon-url "$daemon_url" status)
+    assert_contains "$status_out" "Power draw" "warptctl status outputs power draw"
+
+    # Test measure
+    local measure_out
+    measure_out=$("$warptctl_bin" --daemon-url "$daemon_url" measure --json -- echo "hello")
+    assert_contains "$measure_out" "kilowatt_hours" "warptctl measure output contains kilowatt_hours"
+
+    # Test session workflow
+    local session_id="test-integ-$$"
+    "$warptctl_bin" --daemon-url "$daemon_url" session start "$session_id" >/dev/null
+    local sess_status
+    sess_status=$("$warptctl_bin" --daemon-url "$daemon_url" session status "$session_id" --json)
+    assert_contains "$sess_status" "running_seconds" "warptctl session status contains running_seconds"
+
+    local sess_end
+    sess_end=$("$warptctl_bin" --daemon-url "$daemon_url" session end "$session_id" --json)
+    assert_contains "$sess_end" "joules" "warptctl session end contains joules"
+}
+
 # Print test summary
 print_summary() {
     echo ""
@@ -475,6 +517,7 @@ main() {
     test_help
     test_cors
     test_concurrent
+    test_warptctl_cli
 
     echo ""
     print_summary

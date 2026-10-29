@@ -6,6 +6,27 @@ This document is not legal advice. Consult your security and legal teams regardi
 
 ---
 
+## Deployment models
+
+| Model | Node exposure | Primary secrets |
+|-------|---------------|-----------------|
+| **Push-first (default)** | Loopback only; outbound HTTPS ingest | Per-node enrollment tokens, `node_secret`, `AGGREGATOR_API_TOKEN` |
+| **Legacy pull + tunnel** | Public hostname via Cloudflare + `ALLOWED_IPS` | `TUNNEL_TOKEN`, aggregator egress IP allowlists |
+
+Push-first checklist (before production):
+
+- [ ] Daemon binds **`127.0.0.1`** (or documented docker-bridge policy only)
+- [ ] `mask_hostname = true` in `/etc/warpt/config.toml` when hostnames must not leave the node
+- [ ] `AGGREGATOR_API_TOKEN` set; enrollment tokens issued only via admin API
+- [ ] Enrollment tokens expire (`expires_in_secs`); revoke unused tokens promptly
+- [ ] `node_secret` file permissions **600**, root or dedicated service user
+- [ ] Aggregator **`AGGREGATOR_API_TOKEN`** set if admin API or tray fleet mode is used
+- [ ] HTTPS on aggregator public URL; rate-limit ingest if exposed to open internet
+
+See **[FLEET-ONBOARDING.md](FLEET-ONBOARDING.md)** and **[ACCESS-CONTROL.md](ACCESS-CONTROL.md)** for join/ingest auth. Legacy tunnel items below apply only to **pull** nodes.
+
+---
+
 ## What you are protecting
 
 | Asset | Risk if compromised |
@@ -26,13 +47,13 @@ Complete every item before going public.
 
 ### Host and daemon
 
-- [ ] `warpt-power-daemon` binds to **`127.0.0.1` only** — never `0.0.0.0` when using daemon-edge
-- [ ] `POWER_DAEMON_MASK_HOSTNAME=true` on every publicly reachable node
+- [ ] `warpt-power-daemon` binds to **`127.0.0.1` only** on push nodes — never `0.0.0.0` unless you intentionally expose the local API
+- [ ] `POWER_DAEMON_MASK_HOSTNAME=true` or `mask_hostname = true` in config when hostnames must not appear in API responses
 - [ ] Daemon runs as a **dedicated unprivileged user** (not root)
 - [ ] Host OS and Docker images are **patched regularly**
-- [ ] No inbound firewall rules for HTTP/HTTPS on the host (tunnel is outbound-only)
+- [ ] No inbound firewall rules for HTTP/HTTPS on push nodes (outbound ingest only)
 
-### daemon-edge (per node)
+### daemon-edge (legacy pull per node)
 
 - [ ] `ALLOWED_IPS` is **set** — never leave empty in production (empty = allow all)
 - [ ] `ALLOWED_IPS` includes **only** the aggregator egress IP and explicit ops IPs/CIDRs
@@ -43,9 +64,10 @@ Complete every item before going public.
 
 ### Aggregator
 
-- [ ] `nodes.yaml` uses **stable opaque IDs** (`rack-a-01`), not real hostnames
-- [ ] Every node URL in `nodes.yaml` uses **HTTPS** tunnel hostnames
-- [ ] Aggregator host egress IP is whitelisted on **all** nodes' `ALLOWED_IPS`
+- [ ] **Push fleet:** `AGGREGATOR_API_TOKEN` set; enrollment tokens not committed to git
+- [ ] **Pull fleet (legacy):** `nodes.yaml` uses **stable opaque IDs** (`rack-a-01`), not real hostnames
+- [ ] **Pull fleet:** every node URL in `nodes.yaml` uses **HTTPS** tunnel hostnames
+- [ ] **Pull fleet:** aggregator host egress IP is whitelisted on **all** nodes' `ALLOWED_IPS`
 - [ ] `TUNNEL_TOKEN` in `.env` only, not in git
 - [ ] Decide consciously: public dashboard/API vs token auth (see [API authentication](#api-authentication))
 - [ ] `data/` volume permissions restrict read/write to the aggregator user/container
@@ -353,10 +375,11 @@ The per-node API returns power metrics only, but combined with DNS or hostnames 
 | Task | Frequency |
 |------|-----------|
 | OS and Docker image updates | Monthly (or on CVE) |
-| Review `ALLOWED_IPS` vs actual aggregator egress | After any aggregator migration |
-| Tunnel token rotation | Annually or on personnel change |
+| **Push:** rotate / revoke enrollment tokens; review pending nodes | On personnel change or token leak |
+| **Pull:** review `ALLOWED_IPS` vs aggregator egress | After any aggregator migration |
+| Tunnel token rotation (legacy edge) | Annually or on personnel change |
 | Review Cloudflare audit / access logs | Quarterly |
-| Test restore from `data/` backup | Quarterly |
+| Test restore from aggregator `data/` backup | Quarterly |
 | Re-read this checklist before adding nodes | Each expansion |
 
 ---
@@ -365,17 +388,20 @@ The per-node API returns power metrics only, but combined with DNS or hostnames 
 
 | Setting | Development | Production |
 |---------|-------------|------------|
-| `ALLOWED_IPS` | Empty (allow all) OK on isolated network | **Required** |
+| **Push** enrollment tokens | Short TTL in dev OK | Strong random; revoke on leak; optional approval queue |
+| **Pull** `ALLOWED_IPS` | Empty OK on isolated network | **Required** |
 | `POWER_DAEMON_ADDR` | `127.0.0.1:8080` | `127.0.0.1:8080` |
-| `AGGREGATOR_API_TOKEN` | Unset OK | Set if API abuse is a concern |
-| Tunnel on internet | Optional | Required |
-| Cloudflare WAF | Optional | **Enabled** |
+| `AGGREGATOR_API_TOKEN` | Unset OK | Set for admin + collaborator API |
+| Public HTTPS edge | Optional locally | Aggregator hostname + TLS |
+| Cloudflare WAF | Optional | **Enabled** on public zones |
 
 ---
 
 ## Related docs
 
+- [README.md](README.md) — deployment index (push vs legacy)
+- [FLEET-ONBOARDING.md](FLEET-ONBOARDING.md) — push fleet setup
 - [ACCESS-CONTROL.md](ACCESS-CONTROL.md) — access model, collaborator tokens, dashboard vs API
-- [CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md) — tunnel tokens and ingress
-- [daemon-edge/README.md](daemon-edge/README.md) — per-node proxy
+- [CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md) — tunnel tokens and ingress (legacy / edge)
+- [daemon-edge/README.md](daemon-edge/README.md) — legacy per-node proxy
 - [aggregator/README.md](aggregator/README.md) — fleet dashboard and API

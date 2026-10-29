@@ -33,7 +33,7 @@ git tag -a v0.1.0 -m "v0.1.0"
 git push origin v0.1.0
 ```
 
-The Release workflow attaches all platform binaries and a `SHA256SUMS` file to the GitHub Release.
+The Release workflow attaches all platform binaries, the Debian `.deb` package, and a `SHA256SUMS` file to the GitHub Release.
 
 ## Local validation
 
@@ -45,5 +45,5 @@ pre-commit run --all-files
 make lint
 make test
 make test-integration
-cd deploy/aggregator/app && pip install -e ".[dev]" && pytest -v
+cd aggregator && pip install -e ".[dev]" && pytest -v
 ```

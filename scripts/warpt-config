@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Config helper for /etc/warpt/config.toml
+set -euo pipefail
+
+if command -v warptctl >/dev/null 2>&1; then
+  exec warptctl config "$@"
+fi
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ -x "$ROOT/target/release/warptctl" ]]; then
+  exec "$ROOT/target/release/warptctl" config "$@"
+fi
+
+CONFIG="${WARPT_CONFIG:-/etc/warpt/config.toml}"
+
+cmd="${1:-}"
+key="${2:-}"
+val="${3:-}"
+
+if [[ ! -f "$CONFIG" ]]; then
+  echo "Config not found: $CONFIG" >&2
+  exit 1
+fi
+
+case "$cmd" in
+  get)
+    exec python3 - "$CONFIG" "$key" <<'PY'
+import sys, re
+path, key = sys.argv[1], sys.argv[2]
+section, _, field = key.partition(".")
+text = open(path).read()
+m = re.search(rf"\[{re.escape(section)}\](.*?)(?:\n\[|\Z)", text, re.S)
+if not m:
+    sys.exit(1)
+block = m.group(1)
+m2 = re.search(rf"^{re.escape(field)}\s*=\s*(.+)$", block, re.M)
+print(m2.group(1).strip('"') if m2 else "")
+PY
+    ;;
+  set)
+    exec sudo python3 - "$CONFIG" "$key" "$val" <<'PY'
+import sys, re
+path, key, val = sys.argv[1], sys.argv[2], sys.argv[3]
+section, _, field = key.partition(".")
+text = open(path).read()
+if not re.search(rf"^\[{re.escape(section)}\]", text, re.M):
+    text += f"\n[{section}]\n"
+pattern = rf"(^\[{re.escape(section)}\][^\[]*?)(^{re.escape(field)}\s*=.*$)"
+if re.search(rf"^{re.escape(field)}\s*=", text, re.M):
+    text = re.sub(
+        rf"(^\[{re.escape(section)}\][^\[]*?)^({re.escape(field)}\s*=).*$",
+        rf"\1\2 {val!r}".replace("'", '"'),
+        text,
+        count=1,
+        flags=re.M,
+    )
+else:
+    text = re.sub(
+        rf"(^\[{re.escape(section)}\])",
+        rf"\1\n{field} = {val!r}".replace("'", '"'),
+        text,
+        count=1,
+        flags=re.M,
+    )
+open(path, "w").write(text)
+print(f"Set {key} = {val}")
+PY
+    ;;
+  *)
+    echo "Usage: warpt-config get|set SECTION.field [value]" >&2
+    exit 1
+    ;;
+esac

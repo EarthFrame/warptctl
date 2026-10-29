@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warpt Power — Fleet</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="/">
+      <img src="/static/assets/earthframe-logo-tightcropped.png" alt="EarthFrame">
+      <span>EarthFrame</span>
+    </a>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-view="overview">Overview</button>
+      <button type="button" class="tab" data-view="nodes">Nodes</button>
+      <button type="button" class="tab" data-view="add-node">Add node</button>
+      <button type="button" class="tab" data-view="fleet">Fleet settings</button>
+      <button type="button" class="tab" data-view="legacy">Legacy pull</button>
+    </div>
+  </nav>
+
+  <div class="admin-bar" id="admin-bar">
+    <label>Admin API token
+      <input type="password" id="admin-token" autocomplete="off" placeholder="Bearer token (AGGREGATOR_API_TOKEN)">
+    </label>
+    <button type="button" class="btn btn-secondary" id="admin-token-save">Save token</button>
+    <span class="hint" style="margin:0">Required for Nodes / Fleet settings / Add node copy helpers.</span>
+  </div>
+
+  <header class="page-header">
+    <h1>Warpt <span style="background:var(--ef-gradient);-webkit-background-clip:text;background-clip:text;color:transparent">Power</span></h1>
+    <p id="page-subtitle">Aggregate real-time and historical energy across your fleet</p>
+  </header>
+
+  <main class="layout-overview" id="main">
+    <div id="view-overview" class="view-panel active">
+      <section class="pane pane-now">
+        <h2>Current usage</h2>
+        <div class="metric" id="total-watts">—<span> W</span></div>
+        <div class="meta-row">
+          <div class="meta-item">
+            <label>Active nodes</label>
+            <value id="active-nodes">—</value>
+          </div>
+          <div class="meta-item">
+            <label>Total configured</label>
+            <value id="total-nodes">—</value>
+          </div>
+          <div class="meta-item">
+            <label>Last updated</label>
+            <value id="last-updated">—</value>
+          </div>
+          <div class="meta-item">
+            <label>System status</label>
+            <value id="health-status" class="status-ok">—</value>
+          </div>
+        </div>
+      </section>
+      <section class="pane">
+        <h2>Last 7 days (hourly)</h2>
+        <div class="chart-wrap">
+          <canvas id="chart-hourly"></canvas>
+        </div>
+      </section>
+      <section class="pane">
+        <h2>Last 365 days (daily)</h2>
+        <div class="chart-wrap">
+          <canvas id="chart-daily"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-nodes" class="view-panel">
+      <section class="pane" style="grid-column:1/-1">
+        <h2>Registered nodes</h2>
+        <p class="hint">Push nodes register with an enrollment token. Approve pending nodes or tune desired push policy (applied on next <code class="mono">/fleet/config</code> fetch).</p>
+        <div id="nodes-msg" class="msg"></div>
+        <table class="nodes-table" id="nodes-table">
+          <thead>
+            <tr>
+              <th>Node</th>
+              <th>Status</th>
+              <th>Watts</th>
+              <th>Last seen</th>
+              <th>Push interval</th>
+              <th>Payload</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="nodes-tbody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <div id="view-add-node" class="view-panel">
+      <section class="pane" style="grid-column:1/-1">
+        <h2>Add a compute node</h2>
+        <p class="hint">Issue a one-time enrollment token per machine, then run install on that node. Tokens can expire and be revoked from the list below.</p>
+        <form id="enrollment-form" class="form-grid">
+          <label>Label
+            <input type="text" name="label" placeholder="rack-a-01">
+          </label>
+          <label>Reserved node ID (optional)
+            <input type="text" name="reserved_node_id" placeholder="rack-a-01">
+          </label>
+          <label>Expires in (hours)
+            <input type="number" name="expires_hours" min="1" value="24">
+          </label>
+          <label>Max uses
+            <input type="number" name="max_uses" min="1" value="1">
+          </label>
+          <button type="submit" class="btn btn-primary">Issue enrollment token</button>
+        </form>
+        <p id="enrollment-msg" class="msg"></p>
+        <pre class="mono-block hidden" id="enrollment-token-out"></pre>
+        <h3>Install command</h3>
+        <pre class="mono-block" id="install-cmd">Issue a token above to generate the install command.</pre>
+        <button type="button" class="btn btn-primary" id="copy-install">Copy install command</button>
+        <p id="copy-msg" class="msg"></p>
+        <h3 style="margin-top:1.5rem">After install</h3>
+        <p class="hint">Local API: <span class="mono">http://127.0.0.1:8080</span> · Docker/Nextflow: set <span class="mono">POWER_DAEMON_URL=http://host.docker.internal:8080</span> (macOS/Windows) or host gateway on Linux.</p>
+      </section>
+    </div>
+
+    <div id="view-fleet" class="view-panel">
+      <section class="pane" style="grid-column:1/-1">
+        <h2>Fleet defaults</h2>
+        <p class="hint">Defaults apply at join. Per-node overrides are on the Nodes tab. Changes persist in <code class="mono">meta.json</code> under the data directory.</p>
+        <form id="fleet-form" class="form-grid">
+          <label>Min push interval (seconds)
+            <input type="number" name="min_push_interval_secs" min="1" required>
+          </label>
+          <label>Default push interval (seconds)
+            <input type="number" name="default_push_interval_secs" min="1" required>
+          </label>
+          <label>Default push payload
+            <select name="default_push_payload">
+              <option value="summary">summary</option>
+              <option value="full">full</option>
+              <option value="window">window</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" name="require_node_approval"> Require admin approval for new nodes
+          </label>
+          <button type="submit" class="btn btn-primary">Save fleet settings</button>
+        </form>
+        <p id="fleet-msg" class="msg"></p>
+      </section>
+    </div>
+
+    <div id="view-legacy" class="view-panel">
+      <section class="pane" style="grid-column:1/-1">
+        <h2>Legacy pull polling</h2>
+        <p class="hint">Optional: list tunnel URLs in <code class="mono">config/nodes.yaml</code> for nodes that cannot push outbound HTTPS. See <code class="mono">deploy/daemon-edge</code> and <code class="mono">deploy/CLOUDFLARE-TUNNEL.md</code>. Push-first fleets can leave <code class="mono">nodes.yaml</code> empty.</p>
+        <pre class="mono-block">nodes:
+  - id: rack-a-01
+    url: https://node1.example.com
+poll_interval_seconds: 60</pre>
+      </section>
+    </div>
+  </main>
+
+  <footer>EarthFrame Warpt · Data refreshes every 60s · <a href="/api/v1/aggregate/now">API</a></footer>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

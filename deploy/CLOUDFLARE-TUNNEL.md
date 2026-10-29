@@ -1,6 +1,8 @@
 # Cloudflare Tunnel setup
 
-Both [`daemon-edge`](daemon-edge/) and [`aggregator`](aggregator/) run `cloudflared` in Docker with a **`TUNNEL_TOKEN`** environment variable. This is a **remotely-managed** tunnel: routing (public hostnames → origin URL) is stored in Cloudflare, not in a local `config.yml`.
+> **Note:** Push-first fleets do **not** require Cloudflare on compute nodes. Use this guide for (1) publishing the **aggregator** dashboard/API on a public hostname, and/or (2) **legacy pull** setups where the aggregator polls each node through [`daemon-edge`](daemon-edge/) tunnel URLs in `nodes.yaml`.
+
+Both [`daemon-edge`](daemon-edge/) and [`aggregator`](aggregator/) can run `cloudflared` in Docker with a **`TUNNEL_TOKEN`** environment variable. This is a **remotely-managed** tunnel: routing (public hostnames → origin URL) is stored in Cloudflare, not in a local `config.yml`.
 
 You need:
 

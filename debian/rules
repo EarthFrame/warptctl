@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(MAKE) release
+
+override_dh_auto_install:
+	$(MAKE) install DESTDIR=debian/warptctl PREFIX=/usr
+
+override_dh_auto_test:
+	# Tests run during standard CI test phase

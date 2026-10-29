@@ -1,13 +1,14 @@
 # Fleet power aggregator
 
-Service that polls `warpt-power-daemon` endpoints over Cloudflare Tunnel, aggregates power measurements, persists historical rollups, and provides a dashboard and HTTP API.
+Service that aggregates **Warpt Power** measurements from fleet nodes. The default path is **push-first**: each node’s daemon registers via join and POSTs to `/api/v1/ingest`. Optional **legacy pull** polling still reads `config/nodes.yaml` tunnel URLs.
 
-## Architecture
+**Onboarding:** see **[../FLEET-ONBOARDING.md](../FLEET-ONBOARDING.md)** (two-command flow: aggregator up + `scripts/install.sh` on nodes). Per-node Cloudflare stacks are **optional** — see **[../CLOUDFLARE-TUNNEL.md](../CLOUDFLARE-TUNNEL.md)**.
+
+## Architecture (push-first)
 
 ```
-Internet → Cloudflare → cloudflared → nginx → FastAPI aggregator
-                                                      ↓
-                                            polls node tunnel URLs
+Compute nodes (daemon) --HTTPS push--> Aggregator (FastAPI + dashboard)
+Optional: pull collector ----poll----> tunnel URLs in nodes.yaml
 ```
 
 **Data layout** (`/data` volume):
@@ -18,31 +19,56 @@ Internet → Cloudflare → cloudflared → nginx → FastAPI aggregator
 - `rollups/*/_open.json` — in-progress bucket only
 - `aggregator.db` — operational state only (no history tables)
 
-## Quick start
+## Quick start (push fleet)
 
-See **[Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md)** for obtaining `TUNNEL_TOKEN` (dashboard, `cloudflared` CLI, or API).
+**Native on the aggregator host (recommended for lab / private network):**
+
+```sh
+cd deploy/aggregator
+cp .env.example .env
+# Set AGGREGATOR_API_TOKEN — issue enrollment tokens via admin API / dashboard
+./run-local.sh
+```
+
+**Docker (optional nginx + Cloudflare):**
+
+```sh
+cd deploy/aggregator
+cp .env.example .env
+docker compose up -d --build
+```
+
+On each compute node (from repo checkout):
+
+```sh
+make release
+sudo ../../scripts/install.sh --aggregator "https://YOUR_HOST" --enrollment-token "we_…"
+```
+
+Dashboard tabs: **Overview**, **Nodes**, **Add node**, **Fleet settings**, **Legacy pull**.
+
+Local development (no Docker):
+
+```sh
+cd aggregator
+pip install -e ".[dev]"
+AGGREGATOR_DATA_DIR=/tmp/aggregator-data \
+AGGREGATOR_API_TOKEN=admin \
+warpt-aggregator
+```
+
+### Legacy tunnel quick start
+
+See **[Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md)** for `TUNNEL_TOKEN` and pull-only `nodes.yaml` setup.
 
 ```sh
 cd deploy/aggregator
 cp .env.example .env
 cp config/nodes.yaml.example config/nodes.yaml
-# Edit config/nodes.yaml with tunnel URLs for each node
-# Edit .env: TUNNEL_TOKEN, AGGREGATOR_PUBLIC_HOSTNAME
-
 docker compose up -d --build
 ```
 
-Local development (no Docker):
-
-```sh
-cd deploy/aggregator/app
-pip install -e ".[dev]"
-AGGREGATOR_DATA_DIR=/tmp/aggregator-data \
-AGGREGATOR_NODES_CONFIG=../config/nodes.yaml \
-python -m aggregator
-```
-
-## Node configuration
+## Node configuration (legacy pull)
 
 ```yaml
 nodes:
@@ -59,17 +85,18 @@ Whitelist the **aggregator server's egress IP** in each node's `ALLOWED_IPS` ([d
 
 ## Security
 
-**Before going public:** **[Public deployment security](../SECURITY.md)** (required reading).
+**Before going public:** **[Public deployment security](../SECURITY.md)** (required reading). Push-first and legacy pull checklists are both covered.
 
-**Access control (dashboard, partner API, collaborator tokens):** **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)**.
+**Access control (dashboard, partner API, join/ingest):** **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)**.
 
 Summary:
 
-- Whitelist aggregator egress on every node's `ALLOWED_IPS` — nodes are not for public scraping
-- Use opaque node IDs in `nodes.yaml`; never publish per-node URLs
-- Set `AGGREGATOR_API_TOKEN` if you need to restrict API access (Bearer auth) — see ACCESS-CONTROL.md for limitations with a public dashboard
-- Enable Cloudflare WAF on the aggregator hostname
-- Protect `TUNNEL_TOKEN` and `.env`; rotate tokens on leak or staff change
+- **Push nodes:** daemon on loopback; protect enrollment tokens and `node_secret`; HTTPS to aggregator
+- **Legacy pull:** whitelist aggregator egress on every node's `ALLOWED_IPS` — nodes are not for public scraping
+- Use opaque node IDs; never publish per-node tunnel URLs in public docs
+- Set `AGGREGATOR_API_TOKEN` for admin API and tray fleet mode — see ACCESS-CONTROL.md
+- Enable Cloudflare WAF on the aggregator hostname when using a public tunnel edge
+- Protect enrollment tokens, `AGGREGATOR_API_TOKEN`, and `.env`; rotate on leak or staff change
 
 ---
 
@@ -82,6 +109,13 @@ Summary:
 | `GET /api/v1/aggregate/now` | Current fleet watts and per-node status |
 | `GET /api/v1/aggregate/history?granularity=hour&days=7` | Hourly series |
 | `GET /api/v1/aggregate/history?granularity=day&days=365` | Daily series |
+| `POST /api/v1/fleet/join` | Register node (enrollment token) |
+| `POST /api/v1/ingest` | Node push (Bearer node secret) |
+| `GET /api/v1/fleet/config` | Remote policy for daemon |
+| `GET/PATCH /api/v1/admin/fleet` | Fleet defaults (admin token) |
+| `GET/PATCH /api/v1/admin/nodes/{id}` | Approve / revoke / policy / `secret_expires_at` |
+| `POST /api/v1/admin/nodes/{id}/rotate-secret` | New `node_secret` (one-time response) |
+| `GET/POST/DELETE /api/v1/admin/enrollments` | Per-node enrollment tokens (issue / list / revoke) |
 
 Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token>` on `/api/v1/*`. See **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** for collaborator issuance, rotation, and the public-dashboard caveat.
 
@@ -104,7 +138,7 @@ Historical data lives in `rollups/` and `events.jsonl` — copy the entire data 
 Run tests:
 
 ```sh
-cd deploy/aggregator/app
+cd aggregator
 pip install -e ".[dev]"
 pytest -v
 ```
@@ -117,4 +151,8 @@ pytest -v
 | `AGGREGATOR_NODES_CONFIG` | `/config/nodes.yaml` | Node list |
 | `AGGREGATOR_API_TOKEN` | — | Optional API auth |
 | `AGGREGATOR_POLL_INTERVAL_SECONDS` | `60` | Poll interval |
+| `AGGREGATOR_MIN_PUSH_INTERVAL_SECS` | `5` | Push floor |
+| `AGGREGATOR_DEFAULT_PUSH_INTERVAL_SECS` | `60` | Default at join |
+| `AGGREGATOR_DEFAULT_PUSH_PAYLOAD` | `summary` | `summary` / `full` / `window` |
+| `AGGREGATOR_REQUIRE_NODE_APPROVAL` | `false` | Hold new nodes pending |
 | `TUNNEL_TOKEN` | — | Cloudflare tunnel run token — see [Cloudflare Tunnel setup](../CLOUDFLARE-TUNNEL.md) |

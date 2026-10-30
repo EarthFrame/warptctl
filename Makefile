@@ -155,10 +155,11 @@ deb: release
 	@cp $(BINARY) $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/warptctl
 	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/warpt-power-daemon
 	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/powermeasure
+	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/power-client
 	@cp deploy/systemd/warptctl.service $(PROJECT_NAME)-$(PKG_VERSION)/lib/systemd/system/warptctl.service
 	@cp debian/control $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/control
-	@cp debian/warpt-power-daemon.postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst
-	@cp debian/warpt-power-daemon.postrm $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
+	@cp debian/warptctl.postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst
+	@cp debian/warptctl.postrm $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
 	@chmod 755 $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
 	@dpkg-deb --build $(PROJECT_NAME)-$(PKG_VERSION) $(DIST_DIR)/$(PROJECT_NAME)_$(PKG_VERSION)_$$(dpkg --print-architecture 2>/dev/null || echo amd64).deb
 	@rm -rf $(PROJECT_NAME)-$(PKG_VERSION)

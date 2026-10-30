@@ -68,10 +68,11 @@ jobs:
           cp dist/warptctl-linux-amd64 "${PKG_DIR}/usr/bin/warptctl"
           ln -sf warptctl "${PKG_DIR}/usr/bin/powermeasure"
           ln -sf warptctl "${PKG_DIR}/usr/bin/warpt-power-daemon"
+          ln -sf warptctl "${PKG_DIR}/usr/bin/power-client"
           cp deploy/systemd/warptctl.service "${PKG_DIR}/lib/systemd/system/warptctl.service"
           cp debian/control "${PKG_DIR}/DEBIAN/control"
-          cp debian/warpt-power-daemon.postinst "${PKG_DIR}/DEBIAN/postinst"
-          cp debian/warpt-power-daemon.postrm "${PKG_DIR}/DEBIAN/postrm"
+          cp debian/warptctl.postinst "${PKG_DIR}/DEBIAN/postinst"
+          cp debian/warptctl.postrm "${PKG_DIR}/DEBIAN/postrm"
           chmod 755 "${PKG_DIR}/DEBIAN/postinst" "${PKG_DIR}/DEBIAN/postrm"
 
           dpkg-deb --build "${PKG_DIR}" "dist/warptctl_${PKG_VERSION}_${ARCH}.deb"

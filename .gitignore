@@ -10,3 +10,7 @@ __pycache__/
 *.egg-info/
 node_modules/
 tray/src-tauri/target/
+# Debian build staging directories and packages
+warptctl-*/
+warpt-power-daemon-*/
+*.deb

@@ -8,10 +8,10 @@ class Warptctl < Formula
   depends_on "rust" => :build
 
   def install
-    system "cargo", "build", "--release", "-p", "warptctl"
-    bin.install "target/release/warptctl"
+    system "cargo", "install", *std_cargo_args(path: "warptctl"), "--bin", "warptctl"
     bin.install_symlink "warptctl" => "powermeasure"
     bin.install_symlink "warptctl" => "warpt-power-daemon"
+    bin.install_symlink "warptctl" => "power-client"
   end
 
   def post_install
@@ -42,5 +42,6 @@ class Warptctl < Formula
   test do
     assert_match "warptctl", shell_output("#{bin}/warptctl --version")
     assert_match "powermeasure", shell_output("#{bin}/powermeasure --help")
+    assert_match "power-client", shell_output("#{bin}/power-client --help")
   end
 end

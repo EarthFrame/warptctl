@@ -83,7 +83,7 @@ pre-commit:
 	pre-commit run --all-files
 
 run:
-	RUST_LOG=debug CARGO_TARGET_DIR=./target cargo run -p warptctl -- daemon
+	RUST_LOG=debug CARGO_TARGET_DIR=./target cargo run -p warptctl --bin warptctl -- daemon
 
 BINARY ?= target/release/warptctl
 PREFIX ?= /usr/local
@@ -99,12 +99,14 @@ else
 	install -m 755 '$(BINARY)' '$(DESTDIR)$(PREFIX)/bin/warptctl'
 	ln -sf warptctl '$(DESTDIR)$(PREFIX)/bin/warpt-power-daemon'
 	ln -sf warptctl '$(DESTDIR)$(PREFIX)/bin/powermeasure'
+	ln -sf warptctl '$(DESTDIR)$(PREFIX)/bin/power-client'
 endif
 
 install-bin:
 	install -m 755 '$(BINARY)' '$(PREFIX)/bin/warptctl'
 	ln -sf warptctl '$(PREFIX)/bin/warpt-power-daemon'
 	ln -sf warptctl '$(PREFIX)/bin/powermeasure'
+	ln -sf warptctl '$(PREFIX)/bin/power-client'
 
 install-linux-service:
 	sudo $(MAKE) _install-linux-service
@@ -121,7 +123,7 @@ uninstall:
 	sudo $(MAKE) uninstall-bin
 
 uninstall-bin:
-	rm -f '$(PREFIX)/bin/warptctl' '$(PREFIX)/bin/warpt-power-daemon' '$(PREFIX)/bin/powermeasure'
+	rm -f '$(PREFIX)/bin/warptctl' '$(PREFIX)/bin/warpt-power-daemon' '$(PREFIX)/bin/powermeasure' '$(PREFIX)/bin/power-client'
 
 uninstall-linux-service:
 	sudo $(MAKE) _uninstall-linux-service

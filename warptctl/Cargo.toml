@@ -2,6 +2,7 @@
 name = "warptctl"
 version = "0.2.0"
 edition = "2021"
+default-run = "warptctl"
 license = "MIT"
 repository = "https://github.com/EarthFrame/warpt-daemon"
 description = "Node-level power measurement daemon and CLI for Warpt"

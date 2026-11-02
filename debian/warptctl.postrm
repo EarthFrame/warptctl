@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl disable --now warptctl.service >/dev/null 2>&1 || true
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+fi
+
+if [ "$1" = "purge" ]; then
+    id -u warpt-power-daemon >/dev/null 2>&1 && userdel warpt-power-daemon 2>/dev/null || true
+fi
+
+#DEBHELPER#
+
+exit 0

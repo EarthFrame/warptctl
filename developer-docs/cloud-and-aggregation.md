@@ -57,41 +57,39 @@ While the Python client already has a `wrap` command, we will promote it to a fi
 - **Container Awareness**: Automatically looks for `POWER_DAEMON_URL` in the environment.
 
 ### 2.2 Implementation Plan
-1.  Add a `powermeasure` entry point to the `python_client` package.
+1.  Add a `powermeasure` entry point to the `client` package and native `warptctl` binary.
 2.  Enhance the output to include a "per-process" summary that can be easily parsed by workflow managers like Nextflow to attach energy metrics to task metadata.
 
 ---
 
 ## 3. Unified Aggregation Dashboard (The "Power Grid")
 
-A centralized system to collect and visualize power data from 16+ machines across diverse platforms.
+Centralized collection and visualization for many machines across diverse platforms.
 
-**Implemented:** see [`deploy/aggregator/`](../deploy/aggregator/) for the production aggregator service (FastAPI, file-based rollups, Cloudflare Tunnel edge). Per-node exposure uses [`deploy/daemon-edge/`](../deploy/daemon-edge/).
+**Implemented (push-first):** [`aggregator/`](../aggregator/) — FastAPI service with **`POST /api/v1/fleet/join`**, **`POST /api/v1/ingest`**, dashboard, SQL rollups, and hybrid optional pull from `nodes.yaml`. Nodes run outbound push inside **warptctl** (`warptctl/src/fleet.rs`); config in `/etc/warpt/config.toml`. Operator flow: **[deploy/FLEET-ONBOARDING.md](../deploy/FLEET-ONBOARDING.md)**.
 
-### 3.1 Architecture: The Aggregator Service
-A separate Rust service (or a mode of the existing daemon) that acts as a collector.
+**Legacy (pull):** per-node public URLs via **[`deploy/daemon-edge/`](../deploy/daemon-edge/)** + Cloudflare; aggregator collector polls tunnel hostnames.
 
-- **Push vs. Pull**:
-    - **Pull**: Aggregator polls each node's `/metrics` endpoint. Requires nodes to be reachable.
-    - **Push**: Nodes periodically POST their metrics to the Aggregator. Better for nodes behind NAT or firewalls (e.g., Raspberry Pis at home).
-- **Security & Privacy**:
-    - **Anonymization**: Nodes are identified by a SHA-256 hash of their hostname or a unique `NODE_ID` environment variable. The Aggregator never stores or displays the raw hostname or IP.
-    - **Authentication**: Nodes use a shared `AGGREGATOR_SECRET` to sign their payloads, preventing spoofing.
-    - **TLS**: All communication is encrypted.
+### 3.1 Architecture
+
+- **Push (default):** Each node POSTs metrics on a configurable interval with Bearer `node_secret` after join. No inbound ports on compute nodes.
+- **Pull (optional):** Aggregator polls each node's `/public/v1/warpt/power/metrics`. Requires reachable HTTPS URLs (typically tunnel + `ALLOWED_IPS`).
+- **Security:** Per-node enrollment tokens for registration; per-node secrets for ingest; `AGGREGATOR_API_TOKEN` for admin. Hostname masking via daemon config.
 
 ### 3.2 Data Storage & Metrics
-The Aggregator will maintain:
-- **Real-time**: Current aggregate wattage across the whole fleet.
-- **Historical (24h)**: Time-series data stored in an in-memory buffer or a lightweight TSDB (e.g., SQLite with a WAL).
-- **All-time**: A single "Total Energy Consumed" counter that persists across restarts.
-- **Privacy-First API**: The dashboard API will only return aggregate numbers or anonymized node IDs (e.g., `node-8f2a`).
 
-### 3.3 Aggregator API
-A new set of endpoints for the dashboard:
-- `GET /api/v1/aggregate/now`: Current total Watts and node count.
-- `GET /api/v1/aggregate/history?window=24h`: Data points for graphing.
-- `GET /api/v1/aggregate/total`: All-time Joules/kWh.
-- `GET /api/v1/nodes`: List of active nodes (anonymized).
+The aggregator maintains real-time fleet totals, hourly/daily rollups in SQLite/PostgreSQL, and operational state. See [`aggregator/README.md`](../aggregator/README.md).
+
+### 3.3 Aggregator API (implemented)
+
+- `GET /api/v1/aggregate/now` — current total watts and per-node status
+- `GET /api/v1/aggregate/history` — hourly/daily series
+- `POST /api/v1/fleet/join` — register node with enrollment token
+- `POST /api/v1/ingest` — node push payload
+- `GET /api/v1/fleet/config` — remote policy for daemon
+- `GET/PATCH /api/v1/admin/*` — fleet defaults and per-node policy (Bearer admin token)
+
+Dashboard UI: EarthFrame-branded HTML at `/` with Nodes, Fleet settings, and legacy pull documentation tabs.
 
 ### 3.4 Multi-Platform Support
 The Aggregator will seamlessly handle data from:
@@ -104,6 +102,7 @@ The Aggregator will seamlessly handle data from:
 ---
 
 ## 4. Next Steps
-1.  **Promote `powermeasure`**: Update `python_client` to install a `powermeasure` script.
-2.  **Prototype Aggregator**: Create a new crate `power-aggregator` or add an `aggregator` module to the existing project.
-3.  **Dashboard UI**: A simple React/Tailwind dashboard to visualize the aggregate data.
+
+1. **Nextflow / Docker docs** — standard `POWER_DAEMON_URL` patterns (see [FLEET-ONBOARDING.md](../deploy/FLEET-ONBOARDING.md)).
+2. **Hardening** — node secret rotation, ingest rate limits, optional mTLS (see deploy plan Phase 4).
+3. **Attribution models** — proportional container energy (see §1.2).

@@ -1,0 +1,22 @@
+[Unit]
+Description=Warpt Power Measurement Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=warpt-power-daemon
+Group=warpt-power-daemon
+ExecStart=/usr/bin/warptctl daemon
+Restart=on-failure
+RestartSec=5
+Environment=POWER_DAEMON_ADDR=127.0.0.1:8088
+Environment=POWER_DAEMON_MASK_HOSTNAME=true
+Environment=RUST_LOG=info
+SupplementaryGroups=powercap
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,169 +1,200 @@
-# warpt-power-daemon
+# Warpt Power (`warptctl` + `warpt-aggregator`)
 
-warpt-power-daemon is a node-level power measurement service. It collects readings from
-hardware sources available on the host (RAPL, NVML, powermetrics, and others)
-and exposes instantaneous power and cumulative energy through a REST API.
+Warpt Power provides node-level power measurement and multi-node fleet aggregation. It collects hardware power readings (RAPL, NVML, powermetrics, Tegra, cpufreq) and exposes instantaneous watts, cumulative energy, and profiling metrics through a REST API and a CLI.
 
-## Quick start
+---
 
-**Note**: before building from source, you'll need to install Rust and Cargo. For instructions, see [https://rust-lang.org/tools/install/](https://rust-lang.org/tools/install/).
+## 1. Node Toolchain (`warptctl`)
 
-Download a release binary from [GitHub Releases](https://github.com/EarthFrame/warpt-daemon/releases), or build from source:
+Compute nodes run a single, native Rust binary: **`warptctl`**. It requires **zero runtime dependencies** (no Python, no Docker, no shell scripts on the node).
 
+### Installation
+
+#### Quick Install (macOS / Linux)
+```sh
+curl -fsSL https://raw.githubusercontent.com/EarthFrame/warpt-daemon/main/scripts/install.sh | bash
+```
+Downloads the pre-built standalone static binary, installs symlinks for `powermeasure` and `power-client`, and enables the background service.
+
+#### macOS (Homebrew)
+```sh
+brew install earthframe/tap/warptctl
+brew services start warptctl
+```
+The daemon runs in the background automatically.
+
+#### Ubuntu / Debian (APT)
+```sh
+sudo apt install ./warptctl_0.2.0_amd64.deb
+```
+The systemd service (`warptctl.service`) is enabled and started automatically.
+
+#### Build from Source
 ```sh
 make release
-POWER_DAEMON_ADDR=127.0.0.1:8088 ./target/release/warpt-power-daemon
+sudo make install
+sudo make install-linux-service   # on Linux systemd hosts
 ```
 
-Verify the service:
+---
+
+### Node CLI Usage
+
+#### Check Status & Sources
+```sh
+warptctl status
+```
+Prints live wattage, cumulative energy consumed since daemon boot, and active hardware readers.
+
+#### Measure Command / Workflow Energy (`powermeasure`)
+Wrap any command, Nextflow pipeline, or training run:
+```sh
+warptctl measure -- python train.py
+# Or use the legacy alias (100% backward compatible):
+powermeasure bwa mem ref.fa reads.fq > aligned.sam
+```
+Outputs a human-readable energy report to `stderr` and JSON metrics to `stdout`:
+```
+========================================
+ENERGY REPORT
+========================================
+Command:    python train.py
+Duration:   12.34 s
+Avg Power:  148.50 W
+Total:      1832.49 J
+            0.5090 Wh
+            0.000509 kWh
+Est. Cost:  $0.0001 (at $0.12/kWh)
+========================================
+```
+
+#### Track Multi-Step Jobs (`warptctl session`)
+For SLURM job arrays, batch pipelines, or multi-process scripts:
+```sh
+# 1. Start tracking at beginning of job
+warptctl session start my-batch-job
+
+# 2. Check running energy anytime without interrupting
+warptctl session status my-batch-job
+
+# 3. Finalize and record total energy (prints JSON metrics)
+warptctl session end my-batch-job
+```
+
+#### Zero-Python Nextflow Container Mounting
+`warptctl` compiles into a standalone, statically linked binary. In Nextflow workflows, mount the binary directly into task containers—**no Python required in the container**:
+```groovy
+process ALIGN {
+    container 'quay.io/biocontainers/bwa:0.7.17'
+    containerOptions '-v /usr/local/bin/warptctl:/bin/powermeasure:ro'
+
+    script:
+    """
+    powermeasure bwa mem ref.fa reads.fq > aligned.sam
+    """
+}
+```
+
+#### Join a Fleet Aggregator
+One-command registration using an enrollment token from the aggregator:
+```sh
+sudo warptctl join --aggregator "https://power.example.com" --token "we_..."
+```
+Validates the token, writes `/etc/warpt/config.toml`, and reloads telemetry push immediately.
+
+#### Inspect & Tune Settings
+```sh
+warptctl config show
+sudo warptctl config set fleet.push_interval_secs 120
+```
+
+---
+
+## 2. Fleet Aggregator (`warpt-aggregator`)
+
+The fleet aggregator aggregates outbound telemetry pushed from `warptctl` nodes and serves an embedded **EarthFrame-branded web dashboard** and REST API on port `8000`.
+
+### Run via Docker
+```sh
+cd aggregator
+cp .env.example .env   # Set AGGREGATOR_API_TOKEN
+docker compose up -d --build
+```
+Open **`http://localhost:8000/`** in your browser.
+
+### Run Locally (Native Python)
+```sh
+make aggregator-dev
+```
+Open **`http://localhost:8000/`**.
+
+### Database Storage
+- **Default (Embedded SQLite):** Stores rollups and telemetry at `/data/warpt.db`. Zero configuration needed for offline LAN or single-host deployments.
+- **Enterprise (PostgreSQL / TimescaleDB):** Set `AGGREGATOR_DATABASE_URL=postgresql://user:pass@host:5432/warpt` for enterprise clusters and horizontal scaling.
+
+### Enrolling Compute Nodes
+1. Open the dashboard at `http://host:8000/` and navigate to **Add node** (paste your `AGGREGATOR_API_TOKEN` in the bar).
+2. Click **Issue enrollment token** (returns a single-use token `we_...`).
+3. Run on the compute node:
+   ```sh
+   sudo warptctl join --aggregator "https://host:8000" --token "we_..."
+   ```
+The node appears on the dashboard within one push interval.
+
+---
+
+## 3. Desktop Tray App (`warpt-tray`)
+
+A lightweight macOS / Linux menu bar app displays real-time watts and component breakdowns.
 
 ```sh
-curl -s http://127.0.0.1:8088/public/v1/warpt/healthz
-curl -s http://127.0.0.1:8088/public/v1/warpt/power/metrics | jq .total.watts
+make tray-dev      # run in development mode
+make tray-release  # compile release bundle
+```
+Supports both **Local mode** (polls local `warptctl` daemon) and **Fleet mode** (polls fleet aggregator).
+
+---
+
+## 4. Repository Structure
+
+```
+├── warptctl/          # Rust crate: daemon, measure CLI, join, config
+├── aggregator/        # Python FastAPI aggregator, SQL persistence, EarthFrame web UI
+├── client/            # Python measurement library & wrapper (powermeasure, power-client)
+├── tray/              # Desktop Tauri tray application
+├── design/            # EarthFrame brand design tokens, fonts, and assets
+├── deploy/            # Systemd units, Homebrew formula, and production deployment docs
+├── tests/             # End-to-end integration test suites
+└── Makefile           # Top-level build targets
 ```
 
-OpenAPI documentation is served at `http://127.0.0.1:8088/public/v1/warpt/power/docs`.
+---
 
-## Installation
-
-### Pre-built binaries
-
-Release binaries are available on [GitHub Releases](https://github.com/EarthFrame/warpt-daemon/releases) for Linux (`x86_64`), macOS (`arm64`, `x86_64`), and Windows (`x86_64`).
-
-Linux install:
+## 5. Development & Testing
 
 ```sh
-curl -fsSL -o warpt-power-daemon \
-  https://github.com/EarthFrame/warpt-daemon/releases/latest/download/warpt-power-daemon-linux-amd64
-chmod +x warpt-power-daemon
-sudo make install BINARY=$PWD/warpt-power-daemon
-sudo make install-linux-service   # optional: systemd unit
+make test              # Run Rust unit tests
+make aggregator-test   # Run Python aggregator test suite
+make test-integration  # Run integration tests against a running daemon
+make lint              # Check code formatting & clippy
+make sbom              # Generate SPDX 2.3 & CycloneDX 1.5 SBOMs in dist/
 ```
 
-Release binaries include NVIDIA NVML support and load the driver at runtime. On CPU-only hosts (no GPU or driver), NVML is skipped automatically — check startup logs for the power source inventory.
+---
 
-Maintainers publish releases by pushing a version tag (`v0.1.0`, etc.); see [`.github/workflows/README.md`](.github/workflows/README.md).
+## 6. Software Bill of Materials (SBOM)
 
-### Build from source
-
-**Requirements:** Rust (stable). No CUDA toolkit is required — NVML is loaded from the host NVIDIA driver when present.
+For enterprise security compliance and vulnerability scanning (Trivy, Grype, Snyk, Dependency-Track):
 
 ```sh
-git clone https://github.com/EarthFrame/warpt-daemon.git
-cd warpt-daemon
-make install
-sudo make install-linux-service   # optional: systemd unit
+make sbom
 ```
+Generates standardized, machine-readable manifests under `dist/`:
+- **`dist/warptctl.cdx.json`**: CycloneDX 1.5 JSON (OWASP) for the node binary
+- **`dist/warptctl.spdx.json`**: SPDX 2.3 JSON (ISO/IEC 5962:2021)
+- **`dist/warpt-full.cdx.json`**: CycloneDX 1.5 JSON covering all workspace components
+- **`dist/warpt-full.spdx.json`**: SPDX 2.3 JSON covering all workspace components
 
-Other build targets:
+Pre-built SBOM manifests and checksums (`SHA256SUMS`) are published with every GitHub release.
 
-```sh
-make release              # release build with NVML (default)
-make release-no-gpu       # release build without NVML
-```
-
-Cross-compilation examples:
-
-```sh
-cargo build --release --target x86_64-unknown-linux-musl
-cargo build --release --target aarch64-apple-darwin
-```
-
-### systemd (Linux)
-
-`make install-linux-service` creates a `warpt-power-daemon` system user in the `powercap` group (for RAPL), installs [`extras/warpt-power-daemon.service`](extras/warpt-power-daemon.service), and enables the service. Run `make install` first.
-
-```sh
-sudo make install-linux-service
-make check-install
-systemctl status warpt-power-daemon
-```
-
-To change settings, use `sudo systemctl edit warpt-power-daemon` and restart the service.
-
-## Configuration
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `POWER_DAEMON_ADDR` | `127.0.0.1:8088` | Listen address |
-| `POWER_DAEMON_INTERVAL_MS` | `1000` | Sampling interval in milliseconds |
-| `POWER_DAEMON_MASK_HOSTNAME` | (unset) | When `true`, omit hostname from API responses |
-| `POWER_DAEMON_TEST_MODE` | (unset) | When `true`, register a mock reader for testing |
-| `RUST_LOG` | `info` | Log filter (see `tracing`) |
-
-When using the [daemon edge proxy](deploy/daemon-edge/), bind to `127.0.0.1` and expose the service through the proxy.
-
-## API
-
-| Endpoint | Description |
-|----------|-------------|
-| `GET /public/v1/warpt/healthz` | Health check |
-| `GET /public/v1/warpt/power/metrics` | Current power and cumulative energy (JSON) |
-| `GET /public/v1/warpt/power/metrics/prometheus` | Prometheus exposition format |
-| `GET /public/v1/warpt/power/about` | Version and active measurement sources |
-| `GET /public/v1/warpt/power/openapi.json` | OpenAPI 3.1 specification |
-| `GET /public/v1/warpt/power/docs` | Interactive API documentation (Swagger UI) |
-
-The daemon reports current readings only; it does not retain historical samples. Energy over an interval is derived from the change in `total.joules_since_reset` between two requests. See the [Python client](python_client/README.md) for examples and workflow integration.
-
-## Python client
-
-The repository includes a dependency-free Python client and a `powermeasure` CLI for attributing energy to commands and batch jobs:
-
-```sh
-pip install -e python_client/
-powermeasure -- ./your-command --args
-```
-
-See [python_client/README.md](python_client/README.md) for session management, Nextflow and SLURM integration, and API usage.
-
-## Public deployment
-
-Docker-based configurations under `deploy/` expose per-node APIs and a fleet aggregator through Cloudflare Tunnel, without publishing host IP addresses:
-
-| Document | Description |
-|----------|-------------|
-| [deploy/SECURITY.md](deploy/SECURITY.md) | Security requirements for production deployment |
-| [deploy/CLOUDFLARE-TUNNEL.md](deploy/CLOUDFLARE-TUNNEL.md) | Cloudflare Tunnel configuration |
-| [deploy/daemon-edge/](deploy/daemon-edge/) | Per-node nginx and tunnel in front of the daemon |
-| [deploy/aggregator/](deploy/aggregator/) | Fleet aggregation, dashboard, and public API |
-
-## Platform support
-
-| Platform | CPU | GPU / accelerators |
-|----------|-----|-------------------|
-| Linux x86 (Intel) | RAPL | NVML, Intel GPU (estimated) |
-| Linux x86 (AMD) | RAPL | NVML, AMDGPU |
-| Linux ARM (Jetson) | Tegra / INA3221 | NVML |
-| Linux ARM (RPi) | cpufreq (estimated) | — |
-| macOS | powermetrics | powermetrics |
-| Windows | Windows APIs (estimated) | NVML |
-
-All measurement sources that initialize successfully are sampled concurrently.
-
-## Development
-
-Install development dependencies and enable git hooks:
-
-```sh
-pip install -r requirements-dev.txt
-pre-commit install
-```
-
-Run tests locally:
-
-```sh
-make fmt
-make lint
-make test
-```
-
-Continuous integration performs the same checks and produces cross-platform release binaries. See [CONTRIBUTING.md](CONTRIBUTING.md) and [`.github/workflows/README.md`](.github/workflows/README.md).
-
-## Contributing
-
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests.
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for the full text.
+License: [MIT](LICENSE) · EarthFrame Corporation

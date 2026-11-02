@@ -1,4 +1,6 @@
-# Daemon edge proxy
+# Daemon edge proxy (legacy pull)
+
+> **Default fleet path:** nodes **push** to the aggregator via [`scripts/install.sh`](../../scripts/install.sh) — no Docker on the compute node. Use **daemon-edge** only when the aggregator must **pull** metrics over HTTPS through a Cloudflare tunnel.
 
 nginx in front of a host-run `warpt-power-daemon`. **Default:** listen on the **Tailscale** IP only — no Cloudflare tunnel on measurement nodes.
 

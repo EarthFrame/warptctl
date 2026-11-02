@@ -1,8 +1,8 @@
 # Cloudflare Tunnel setup
 
-**Start with [QUICKSTART.md](QUICKSTART.md).** You typically need **one** tunnel for the public aggregator dashboard. Measurement nodes stay on the Tailscale tailnet by default — use Cloudflare on a node only when `nodes.yaml` lists an `https://` URL for it.
+> **Note:** Push-first fleets do **not** require Cloudflare on compute nodes. Use this guide for (1) publishing the **aggregator** dashboard/API on a public hostname, and/or (2) **legacy pull** setups where the aggregator polls each node through [`daemon-edge`](daemon-edge/) tunnel URLs in `nodes.yaml`.
 
-Both [`aggregator`](aggregator/) (required for public dashboard) and optionally [`daemon-edge`](daemon-edge/) (`docker-compose.cloudflare.yml`) run `cloudflared` in Docker with a **`TUNNEL_TOKEN`** environment variable. This is a **remotely-managed** tunnel: routing (public hostnames → origin URL) is stored in Cloudflare, not in a local `config.yml`.
+Both [`daemon-edge`](daemon-edge/) and [`aggregator`](aggregator/) can run `cloudflared` in Docker with a **`TUNNEL_TOKEN`** environment variable. This is a **remotely-managed** tunnel: routing (public hostnames → origin URL) is stored in Cloudflare, not in a local `config.yml`.
 
 You need:
 

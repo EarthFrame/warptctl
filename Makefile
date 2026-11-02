@@ -1,36 +1,45 @@
-.PHONY: help build release release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service check-install
+.PHONY: help build release release-static release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service tray-dev tray-release deb bump-version aggregator-dev aggregator-test sbom
 
 help:
 	@echo "Usage: make <target>"
 	@echo ""
-	@echo "  build              Debug build (includes NVIDIA NVML by default)"
-	@echo "  release            Optimised build (includes NVIDIA NVML by default)"
+	@echo "Node toolchain (Rust):"
+	@echo "  build              Debug build of warptctl"
+	@echo "  release            Optimised build of warptctl (daemon + CLI + measure)"
+	@echo "  release-static     Statically linked Linux binary (musl)"
 	@echo "  release-no-gpu     Optimised build without NVML (smaller binary)"
-	@echo "  install            Build (if needed) and install binary to $(PREFIX)/bin"
-	@echo "  install-linux-service  Install and enable systemd unit (Linux, requires install)"
-	@echo "  check-install      Verify binary, systemd unit, and daemon health"
-	@echo "  uninstall          Remove installed binary from $(PREFIX)/bin"
-	@echo "  uninstall-linux-service  Stop, disable, and remove systemd unit (Linux)"
+	@echo "  install            Build and install warptctl + symlinks to $(PREFIX)/bin"
+	@echo "  install-linux-service  Install and enable systemd unit (Linux)"
+	@echo "  deb                Build Debian package (dist/warptctl_*.deb)"
+	@echo "  sbom               Generate Software Bill of Materials (SPDX 2.3 & CycloneDX 1.5)"
+	@echo "  run                Run daemon in debug mode (RUST_LOG=debug)"
 	@echo "  test               Run unit tests (cargo test)"
-	@echo "  test-integration   Run integration tests (requires curl)"
-	@echo "  test-all           Run all tests (unit + integration)"
-	@echo "  lint               Clippy (warnings as errors)"
+	@echo "  test-integration   Run integration tests (requires running daemon)"
+	@echo "  lint               Clippy check"
 	@echo "  fmt                rustfmt"
-	@echo "  pre-commit         Run all pre-commit hooks"
-	@echo "  run                Debug run (RUST_LOG=debug)"
-	@echo "  clean              Remove build artifacts"
+	@echo ""
+	@echo "Tray companion (Desktop):"
+	@echo "  tray-dev           Run warpt-tray menu bar app (development)"
+	@echo "  tray-release       Build warpt-tray release binary"
+	@echo ""
+	@echo "Fleet aggregator (Python):"
+	@echo "  aggregator-dev     Run fleet aggregator locally on port 8000"
+	@echo "  aggregator-test    Run aggregator pytest suite"
 
 build:
-	cargo build
+	CARGO_TARGET_DIR=./target cargo build -p warptctl
 
 release:
-	cargo build --release
+	CARGO_TARGET_DIR=./target cargo build --release -p warptctl
+
+release-static:
+	CARGO_TARGET_DIR=./target cargo build --release --target x86_64-unknown-linux-musl -p warptctl
 
 release-no-gpu:
-	cargo build --release --no-default-features
+	CARGO_TARGET_DIR=./target cargo build --release -p warptctl --no-default-features
 
 test:
-	cargo test
+	CARGO_TARGET_DIR=./target cargo test -p warptctl
 
 test-integration:
 	@echo "Running integration tests against a running daemon..."
@@ -39,15 +48,33 @@ test-integration:
 
 test-python:
 	@echo "Testing Python client..."
-	cd python_client && python3 -m py_compile power_client.py
+	cd client && python3 -m py_compile power_client.py
 	@echo "Python client syntax OK"
-	@echo "Run 'pip install -e python_client/' to install"
+	@echo "Run 'pip install -e client/' to install"
 
-test-all: test test-integration
+aggregator-dev:
+	cd aggregator && pip install -e ".[dev]" && warpt-aggregator
+
+aggregator-test:
+	cd aggregator && PYTHONPATH=. pytest tests/ -v
+
+test-all: test test-integration aggregator-test
 	@echo "All tests complete!"
 
+sbom:
+	@mkdir -p dist
+	@if command -v cargo-cyclonedx >/dev/null 2>&1; then \
+		echo "Generating official Rust CycloneDX SBOM via cargo-cyclonedx..."; \
+		cargo cyclonedx -p warptctl --format json --spec-version 1.5 --output-pattern dist/warptctl.cdx.json 2>/dev/null || true; \
+	fi
+	@echo "Generating comprehensive multi-language SBOMs (SPDX 2.3 & CycloneDX 1.5)..."
+	@python3 scripts/generate_sbom.py --out-dir dist
+	@echo ""
+	@echo "Generated SBOM artifacts in dist/:"
+	@ls -lh dist/*.json 2>/dev/null || true
+
 lint:
-	cargo clippy --all-targets -- -D warnings
+	CARGO_TARGET_DIR=./target cargo clippy -p warptctl -- -D warnings
 
 fmt:
 	cargo fmt --all
@@ -56,9 +83,9 @@ pre-commit:
 	pre-commit run --all-files
 
 run:
-	RUST_LOG=debug cargo run
+	RUST_LOG=debug CARGO_TARGET_DIR=./target cargo run -p warptctl --bin warptctl -- daemon
 
-BINARY ?= target/release/warpt-power-daemon
+BINARY ?= target/release/warptctl
 PREFIX ?= /usr/local
 DAEMON_BIN ?= $(PREFIX)/bin/warpt-power-daemon
 SYSTEMD_UNIT ?= /etc/systemd/system/warpt-power-daemon.service
@@ -66,13 +93,24 @@ POWER_DAEMON_ADDR ?= 127.0.0.1:8088
 HEALTH_URL ?= http://$(POWER_DAEMON_ADDR)/public/v1/warpt/healthz
 
 install:
-ifeq ($(BINARY),target/release/warpt-power-daemon)
+ifeq ($(DESTDIR),)
+ifeq ($(BINARY),target/release/warptctl)
 	$(MAKE) release
 endif
 	sudo $(MAKE) install-bin BINARY='$(BINARY)'
+else
+	install -d $(DESTDIR)$(PREFIX)/bin
+	install -m 755 '$(BINARY)' '$(DESTDIR)$(PREFIX)/bin/warptctl'
+	ln -sf warptctl '$(DESTDIR)$(PREFIX)/bin/warpt-power-daemon'
+	ln -sf warptctl '$(DESTDIR)$(PREFIX)/bin/powermeasure'
+	ln -sf warptctl '$(DESTDIR)$(PREFIX)/bin/power-client'
+endif
 
 install-bin:
-	install -m 755 '$(BINARY)' '$(PREFIX)/bin/warpt-power-daemon'
+	install -m 755 '$(BINARY)' '$(PREFIX)/bin/warptctl'
+	ln -sf warptctl '$(PREFIX)/bin/warpt-power-daemon'
+	ln -sf warptctl '$(PREFIX)/bin/powermeasure'
+	ln -sf warptctl '$(PREFIX)/bin/power-client'
 
 install-linux-service:
 	sudo $(MAKE) _install-linux-service
@@ -81,74 +119,62 @@ _install-linux-service:
 	id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon
 	getent group powercap >/dev/null || groupadd powercap
 	usermod -aG powercap warpt-power-daemon
-	install -m 644 extras/warpt-power-daemon.service /etc/systemd/system/warpt-power-daemon.service
+	install -m 644 deploy/systemd/warptctl.service /etc/systemd/system/warptctl.service
 	systemctl daemon-reload
-	systemctl enable --now warpt-power-daemon
+	systemctl enable --now warptctl
 
 uninstall:
 	sudo $(MAKE) uninstall-bin
 
 uninstall-bin:
-	rm -f '$(PREFIX)/bin/warpt-power-daemon'
+	rm -f '$(PREFIX)/bin/warptctl' '$(PREFIX)/bin/warpt-power-daemon' '$(PREFIX)/bin/powermeasure' '$(PREFIX)/bin/power-client'
 
 uninstall-linux-service:
 	sudo $(MAKE) _uninstall-linux-service
 
 _uninstall-linux-service:
-	systemctl disable --now warpt-power-daemon 2>/dev/null || true
-	rm -f /etc/systemd/system/warpt-power-daemon.service
+	systemctl disable --now warptctl 2>/dev/null || true
+	rm -f /etc/systemd/system/warptctl.service
 	systemctl daemon-reload
 	id -u warpt-power-daemon >/dev/null 2>&1 && userdel warpt-power-daemon || true
 
-check-install:
-	@fail=0; \
-	echo "Checking warpt-power-daemon installation..."; \
-	if [ -x "$(DAEMON_BIN)" ]; then \
-		echo "  [ok] binary: $(DAEMON_BIN)"; \
-	elif command -v warpt-power-daemon >/dev/null 2>&1; then \
-		echo "  [ok] binary: $$(command -v warpt-power-daemon)"; \
-	else \
-		echo "  [fail] binary not found (expected $(DAEMON_BIN))"; \
-		fail=1; \
-	fi; \
-	if command -v systemctl >/dev/null 2>&1; then \
-		if [ -f "$(SYSTEMD_UNIT)" ]; then \
-			echo "  [ok] unit file: $(SYSTEMD_UNIT)"; \
-		else \
-			echo "  [fail] unit file missing: $(SYSTEMD_UNIT)"; \
-			fail=1; \
-		fi; \
-		if systemctl is-enabled --quiet warpt-power-daemon 2>/dev/null; then \
-			echo "  [ok] service enabled"; \
-		else \
-			echo "  [fail] service not enabled (run: sudo make install-linux-service)"; \
-			fail=1; \
-		fi; \
-		if systemctl is-active --quiet warpt-power-daemon 2>/dev/null; then \
-			echo "  [ok] service active"; \
-		else \
-			echo "  [fail] service not active (run: sudo systemctl start warpt-power-daemon)"; \
-			fail=1; \
-		fi; \
-	else \
-		echo "  [skip] systemd not available on this host"; \
-	fi; \
-	if command -v curl >/dev/null 2>&1; then \
-		if curl -sf "$(HEALTH_URL)" >/dev/null; then \
-			echo "  [ok] health check: $(HEALTH_URL)"; \
-		else \
-			echo "  [fail] health check: $(HEALTH_URL)"; \
-			fail=1; \
-		fi; \
-	else \
-		echo "  [skip] curl not installed (cannot probe $(HEALTH_URL))"; \
-	fi; \
-	if [ $$fail -eq 0 ]; then \
-		echo "Installation check passed."; \
-	else \
-		echo "Installation check failed."; \
-	fi; \
-	exit $$fail
+tray-dev:
+	cd tray && npm install && npm run tauri dev
+
+tray-release:
+	cd tray && npm install && npm run tauri build
+
+# Packaging & Versioning
+PROJECT_NAME ?= warptctl
+VERSION_FILE ?= VERSION
+VERSION ?= $(shell cat $(VERSION_FILE) 2>/dev/null || echo "0.2.0")
+VERSION_RELEASE ?= 1
+PKG_VERSION = $(VERSION)-$(VERSION_RELEASE)
+DIST_DIR ?= dist
+
+deb: release
+	@echo "Building Debian package v$(PKG_VERSION)..."
+	@mkdir -p $(DIST_DIR)
+	@mkdir -p $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin
+	@mkdir -p $(PROJECT_NAME)-$(PKG_VERSION)/lib/systemd/system
+	@mkdir -p $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN
+	@cp $(BINARY) $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/warptctl
+	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/warpt-power-daemon
+	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/powermeasure
+	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/power-client
+	@cp deploy/systemd/warptctl.service $(PROJECT_NAME)-$(PKG_VERSION)/lib/systemd/system/warptctl.service
+	@cp debian/control $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/control
+	@cp debian/warptctl.postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst
+	@cp debian/warptctl.postrm $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
+	@chmod 755 $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
+	@dpkg-deb --build $(PROJECT_NAME)-$(PKG_VERSION) $(DIST_DIR)/$(PROJECT_NAME)_$(PKG_VERSION)_$$(dpkg --print-architecture 2>/dev/null || echo amd64).deb
+	@rm -rf $(PROJECT_NAME)-$(PKG_VERSION)
+	@echo "Built: $(DIST_DIR)/$(PROJECT_NAME)_$(PKG_VERSION)_$$(dpkg --print-architecture 2>/dev/null || echo amd64).deb"
+
+bump-version:
+	@if [ -z "$(TO)" ]; then echo "Error: specify TO=X.Y.Z (e.g. make bump-version TO=0.2.0)"; exit 1; fi
+	@./scripts/bump_version.sh $(TO)
 
 clean:
+	rm -rf $(DIST_DIR) $(PROJECT_NAME)-* 2>/dev/null || true
 	cargo clean

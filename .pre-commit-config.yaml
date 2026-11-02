@@ -30,14 +30,7 @@ repos:
 
       - id: python-compile
         name: python syntax (client)
-        entry: python3 -m py_compile python_client/power_client.py
+        entry: python3 -m py_compile client/power_client.py
         language: system
         pass_filenames: false
-        files: ^python_client/
-
-      - id: strip-cursor-coauthor
-        name: strip Cursor co-author trailer
-        entry: scripts/strip-cursor-coauthor.sh
-        language: script
-        stages: [commit-msg]
-        pass_filenames: true
+        files: ^client/

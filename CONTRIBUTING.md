@@ -1,4 +1,4 @@
-# Contributing to warpt-power-daemon
+# Contributing to Warpt Power
 
 ## Development environment
 
@@ -29,21 +29,25 @@ make fmt
 make lint
 make test
 make test-python
+make aggregator-test
 ```
 
 Integration tests require a running daemon instance:
 
 ```sh
-POWER_DAEMON_TEST_MODE=true cargo run &
+POWER_DAEMON_TEST_MODE=true cargo run -p warptctl -- daemon &
 make test-integration
 ```
 
-Aggregator service tests:
+Aggregator service tests (join, ingest, SQL rollups, admin fleet API):
 
 ```sh
-pip install -e "deploy/aggregator/app/[dev]"
-pytest -v --rootdir=deploy/aggregator/app deploy/aggregator/app/tests
+cd aggregator
+pip install -e ".[dev]"
+pytest -v
 ```
+
+See [deploy/FLEET-INTEGRATION.md](deploy/FLEET-INTEGRATION.md) for manual end-to-end checks.
 
 To run all pre-commit hooks:
 
@@ -55,13 +59,16 @@ pre-commit run --all-files
 
 1. Fork the repository and create a feature branch from `main`.
 2. Limit each pull request to a single logical change.
-3. Ensure `make fmt`, `make lint`, and `make test` pass before opening the PR.
+3. Ensure `make fmt`, `make lint`, `make test`, and `make aggregator-test` pass before opening the PR.
 4. Update documentation for any user-visible change.
 5. Describe the motivation and approach in the pull request body.
 
 ## Releases
 
-Release binaries are produced when a maintainer pushes a version tag (for example, `v0.1.0`). See [`.github/workflows/README.md`](.github/workflows/README.md) for details.
+Release binaries and compliance artifacts are produced when a maintainer pushes a version tag (for example, `v0.2.0`). See [`.github/workflows/README.md`](.github/workflows/README.md) for details. Releases automatically include:
+- Cross-platform release binaries and `.deb` packages
+- Cryptographic checksums (`SHA256SUMS`)
+- Machine-readable Software Bill of Materials in **SPDX 2.3** and **CycloneDX 1.5** formats (generated via `make sbom`)
 
 ## Reporting issues
 

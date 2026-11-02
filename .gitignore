@@ -1,5 +1,16 @@
 /target/
+/dist/
 # Cargo.lock is committed for reproducible CI/release builds
 *.swp
 .DS_Store
 __pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+node_modules/
+tray/src-tauri/target/
+# Debian build staging directories and packages
+warptctl-*/
+warpt-power-daemon-*/
+*.deb

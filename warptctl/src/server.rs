@@ -14,8 +14,11 @@ use crate::handlers::{self, AppState, SharedState};
 use crate::mock;
 use crate::nvml;
 use crate::openapi;
+#[cfg(target_os = "macos")]
 use crate::powermetrics;
 use crate::ram;
+#[cfg(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64")))]
+use crate::rapl;
 use crate::reader::{self, PowerReader};
 use crate::state::{DaemonState, SourceStatus};
 use crate::types::SourceInfo;

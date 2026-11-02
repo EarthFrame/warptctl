@@ -1,2 +1,11 @@
-nodes: []
-poll_interval_seconds: 60
+nodes: 
+  - id: fw
+    name: framework
+    url: http://framework-1.tail6ac195.ts.net
+  - id: desktop-1
+    name: desktop-1
+    url: http://g4i-one.tail6ac195.ts.net
+  - id: spark
+    name: spark
+    url: http://spark-fe22.tail6ac195.ts.net
+poll_interval_seconds: 2

@@ -214,6 +214,7 @@ docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d   # 
 
 ## Further reading
 
+- [ADMIN.md](aggregator/ADMIN.md) — Host migration, backup/restore, and node management
 - [CLOUDFLARE-TUNNEL.md](CLOUDFLARE-TUNNEL.md) — tunnel token and hostname setup
 - [SECURITY.md](SECURITY.md) — production checklist
 - [ACCESS-CONTROL.md](ACCESS-CONTROL.md) — who can reach what

@@ -12,7 +12,7 @@ from aggregator.config import NodeConfig
 logger = logging.getLogger(__name__)
 
 METRICS_PATH = "/public/v1/warpt/power/metrics"
-TIMEOUT = 10.0
+TIMEOUT = 3.0
 
 
 async def fetch_node(client: httpx.AsyncClient, node: NodeConfig) -> dict[str, Any]:

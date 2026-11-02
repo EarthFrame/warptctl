@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+
+APP_DIR="/usr/lib/warpt-aggregator"
+DATA_DIR="/var/lib/warpt-aggregator"
+
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl disable --now warpt-aggregator.service >/dev/null 2>&1 || true
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    rm -f /usr/bin/warpt-aggregator
+    rm -rf "${APP_DIR}/venv"
+fi
+
+if [ "$1" = "purge" ]; then
+    rm -rf "${APP_DIR}"
+    rm -rf "${DATA_DIR}"
+    rm -f /etc/warpt/aggregator.env
+    if id -u warpt-aggregator >/dev/null 2>&1; then
+        deluser --system warpt-aggregator 2>/dev/null || true
+    fi
+    if getent group warpt-aggregator >/dev/null 2>&1; then
+        delgroup --system warpt-aggregator 2>/dev/null || true
+    fi
+fi
+
+#DEBHELPER#
+
+exit 0

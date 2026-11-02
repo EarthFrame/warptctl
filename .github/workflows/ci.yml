@@ -184,7 +184,7 @@ jobs:
             "./dist/${{ matrix.artifact-name }}" --help
           fi
 
-      - name: Build Debian package (.deb) and SBOM
+      - name: Build Debian packages (.deb) and SBOM
         if: matrix.target == 'x86_64-unknown-linux-musl'
         run: |
           VERSION="${GITHUB_REF#refs/tags/v}"
@@ -193,21 +193,36 @@ jobs:
           fi
           PKG_VERSION="${VERSION}-1"
           ARCH=$(dpkg --print-architecture)
-          PKG_DIR="warptctl-${PKG_VERSION}"
 
+          # 1. warptctl deb
+          PKG_DIR="warptctl-${PKG_VERSION}"
           mkdir -p "${PKG_DIR}/usr/bin" "${PKG_DIR}/lib/systemd/system" "${PKG_DIR}/DEBIAN"
           cp "dist/${{ matrix.artifact-name }}" "${PKG_DIR}/usr/bin/warptctl"
           ln -sf warptctl "${PKG_DIR}/usr/bin/powermeasure"
           ln -sf warptctl "${PKG_DIR}/usr/bin/warpt-power-daemon"
           ln -sf warptctl "${PKG_DIR}/usr/bin/power-client"
           cp deploy/systemd/warptctl.service "${PKG_DIR}/lib/systemd/system/warptctl.service"
-          cp debian/control "${PKG_DIR}/DEBIAN/control"
+          sed -n '/^Source:/,/^Package: warpt-aggregator/p' debian/control | head -n -1 > "${PKG_DIR}/DEBIAN/control"
           cp debian/warptctl.postinst "${PKG_DIR}/DEBIAN/postinst"
           cp debian/warptctl.postrm "${PKG_DIR}/DEBIAN/postrm"
           chmod 755 "${PKG_DIR}/DEBIAN/postinst" "${PKG_DIR}/DEBIAN/postrm"
-
           dpkg-deb --build "${PKG_DIR}" "dist/warptctl_${PKG_VERSION}_${ARCH}.deb"
           rm -rf "${PKG_DIR}"
+
+          # 2. warpt-aggregator deb
+          AGG_PKG_DIR="warpt-aggregator-${PKG_VERSION}"
+          mkdir -p "${AGG_PKG_DIR}/usr/lib/warpt-aggregator" "${AGG_PKG_DIR}/lib/systemd/system" "${AGG_PKG_DIR}/DEBIAN"
+          cp -r aggregator/aggregator aggregator/pyproject.toml "${AGG_PKG_DIR}/usr/lib/warpt-aggregator/"
+          cp debian/warpt-aggregator.service "${AGG_PKG_DIR}/lib/systemd/system/warpt-aggregator.service"
+          awk '/^Package: warpt-aggregator/{found=1} found{print}' debian/control > "${AGG_PKG_DIR}/DEBIAN/control"
+          sed -i '1iSource: warptctl\nSection: utils\nPriority: optional\nMaintainer: EarthFrame Corporation <support@earthframe.com>\nVersion: '"${PKG_VERSION}"'\n' "${AGG_PKG_DIR}/DEBIAN/control"
+          cp debian/warpt-aggregator.postinst "${AGG_PKG_DIR}/DEBIAN/postinst"
+          cp debian/warpt-aggregator.postrm "${AGG_PKG_DIR}/DEBIAN/postrm"
+          chmod 755 "${AGG_PKG_DIR}/DEBIAN/postinst" "${AGG_PKG_DIR}/DEBIAN/postrm"
+          dpkg-deb --build "${AGG_PKG_DIR}" "dist/warpt-aggregator_${PKG_VERSION}_all.deb"
+          rm -rf "${AGG_PKG_DIR}"
+
+          # 3. SBOM generation
           python3 scripts/generate_sbom.py --out-dir dist
           ls -lh dist/
 

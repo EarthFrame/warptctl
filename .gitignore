@@ -13,4 +13,5 @@ tray/src-tauri/target/
 # Debian build staging directories and packages
 warptctl-*/
 warpt-power-daemon-*/
+warpt-aggregator-*/
 *.deb

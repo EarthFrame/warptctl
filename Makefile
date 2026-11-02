@@ -1,4 +1,4 @@
-.PHONY: help build release release-static release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service tray-dev tray-release deb bump-version aggregator-dev aggregator-test sbom
+.PHONY: help build release release-static release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service tray-dev tray-release deb deb-warptctl deb-aggregator bump-version aggregator-dev aggregator-test sbom
 
 help:
 	@echo "Usage: make <target>"
@@ -10,7 +10,9 @@ help:
 	@echo "  release-no-gpu     Optimised build without NVML (smaller binary)"
 	@echo "  install            Build and install warptctl + symlinks to $(PREFIX)/bin"
 	@echo "  install-linux-service  Install and enable systemd unit (Linux)"
-	@echo "  deb                Build Debian package (dist/warptctl_*.deb)"
+	@echo "  deb                Build all Debian packages (node client + aggregator)"
+	@echo "  deb-warptctl       Build node client Debian package (dist/warptctl_*.deb)"
+	@echo "  deb-aggregator     Build aggregator Debian package (dist/warpt-aggregator_*.deb)"
 	@echo "  sbom               Generate Software Bill of Materials (SPDX 2.3 & CycloneDX 1.5)"
 	@echo "  run                Run daemon in debug mode (RUST_LOG=debug)"
 	@echo "  test               Run unit tests (cargo test)"
@@ -152,8 +154,10 @@ VERSION_RELEASE ?= 1
 PKG_VERSION = $(VERSION)-$(VERSION_RELEASE)
 DIST_DIR ?= dist
 
-deb: release
-	@echo "Building Debian package v$(PKG_VERSION)..."
+deb: deb-warptctl deb-aggregator
+
+deb-warptctl: release
+	@echo "Building Debian package v$(PKG_VERSION) for warptctl..."
 	@mkdir -p $(DIST_DIR)
 	@mkdir -p $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin
 	@mkdir -p $(PROJECT_NAME)-$(PKG_VERSION)/lib/systemd/system
@@ -163,7 +167,7 @@ deb: release
 	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/powermeasure
 	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/power-client
 	@cp deploy/systemd/warptctl.service $(PROJECT_NAME)-$(PKG_VERSION)/lib/systemd/system/warptctl.service
-	@cp debian/control $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/control
+	@sed -n '/^Source:/,/^Package: warpt-aggregator/p' debian/control | head -n -1 > $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/control
 	@cp debian/warptctl.postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst
 	@cp debian/warptctl.postrm $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
 	@chmod 755 $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
@@ -171,10 +175,27 @@ deb: release
 	@rm -rf $(PROJECT_NAME)-$(PKG_VERSION)
 	@echo "Built: $(DIST_DIR)/$(PROJECT_NAME)_$(PKG_VERSION)_$$(dpkg --print-architecture 2>/dev/null || echo amd64).deb"
 
+deb-aggregator:
+	@echo "Building Debian package v$(PKG_VERSION) for warpt-aggregator..."
+	@mkdir -p $(DIST_DIR)
+	@mkdir -p warpt-aggregator-$(PKG_VERSION)/usr/lib/warpt-aggregator
+	@mkdir -p warpt-aggregator-$(PKG_VERSION)/lib/systemd/system
+	@mkdir -p warpt-aggregator-$(PKG_VERSION)/DEBIAN
+	@cp -r aggregator/aggregator aggregator/pyproject.toml warpt-aggregator-$(PKG_VERSION)/usr/lib/warpt-aggregator/
+	@cp debian/warpt-aggregator.service warpt-aggregator-$(PKG_VERSION)/lib/systemd/system/warpt-aggregator.service
+	@awk '/^Package: warpt-aggregator/{found=1} found{print}' debian/control > warpt-aggregator-$(PKG_VERSION)/DEBIAN/control
+	@sed -i.bak '1iSource: warptctl\nSection: utils\nPriority: optional\nMaintainer: EarthFrame Corporation <support@earthframe.com>\nVersion: $(PKG_VERSION)\n' warpt-aggregator-$(PKG_VERSION)/DEBIAN/control && rm -f warpt-aggregator-$(PKG_VERSION)/DEBIAN/control.bak
+	@cp debian/warpt-aggregator.postinst warpt-aggregator-$(PKG_VERSION)/DEBIAN/postinst
+	@cp debian/warpt-aggregator.postrm warpt-aggregator-$(PKG_VERSION)/DEBIAN/postrm
+	@chmod 755 warpt-aggregator-$(PKG_VERSION)/DEBIAN/postinst warpt-aggregator-$(PKG_VERSION)/DEBIAN/postrm
+	@dpkg-deb --build warpt-aggregator-$(PKG_VERSION) $(DIST_DIR)/warpt-aggregator_$(PKG_VERSION)_all.deb
+	@rm -rf warpt-aggregator-$(PKG_VERSION)
+	@echo "Built: $(DIST_DIR)/warpt-aggregator_$(PKG_VERSION)_all.deb"
+
 bump-version:
 	@if [ -z "$(TO)" ]; then echo "Error: specify TO=X.Y.Z (e.g. make bump-version TO=0.2.0)"; exit 1; fi
 	@./scripts/bump_version.sh $(TO)
 
 clean:
-	rm -rf $(DIST_DIR) $(PROJECT_NAME)-* 2>/dev/null || true
+	rm -rf $(DIST_DIR) $(PROJECT_NAME)-* warpt-aggregator-* 2>/dev/null || true
 	cargo clean

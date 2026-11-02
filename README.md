@@ -25,9 +25,12 @@ The daemon runs in the background automatically.
 
 #### Ubuntu / Debian (APT)
 ```sh
+# For compute nodes (client daemon + CLI + measure):
 sudo apt install ./warptctl_0.2.0_amd64.deb
 ```
 The systemd service (`warptctl.service`) is enabled and started automatically.
+
+For fleet aggregator servers (dashboard + multi-node telemetry backend), see [Fleet Aggregator Debian Package](#ubuntu--debian-apt-aggregator).
 
 #### Build from Source
 ```sh
@@ -122,6 +125,14 @@ docker compose up -d --build
 ```
 Open **`http://localhost:8000/`** in your browser.
 
+<a id="ubuntu--debian-apt-aggregator"></a>
+### Run via Debian Package (APT)
+For dedicated management/monitoring hosts, install the aggregator service package:
+```sh
+sudo apt install ./warpt-aggregator_0.2.0_all.deb
+```
+This installs an isolated runtime in `/usr/lib/warpt-aggregator/venv`, sets up `/var/lib/warpt-aggregator`, configures `/etc/warpt/aggregator.env`, and enables `warpt-aggregator.service` on port `8000`.
+
 ### Run Locally (Native Python)
 ```sh
 make aggregator-dev
@@ -177,6 +188,9 @@ make test              # Run Rust unit tests
 make aggregator-test   # Run Python aggregator test suite
 make test-integration  # Run integration tests against a running daemon
 make lint              # Check code formatting & clippy
+make deb-warptctl      # Package node client deb (dist/warptctl_*.deb)
+make deb-aggregator    # Package aggregator deb (dist/warpt-aggregator_*.deb)
+make deb               # Package all deb artifacts
 make sbom              # Generate SPDX 2.3 & CycloneDX 1.5 SBOMs in dist/
 ```
 

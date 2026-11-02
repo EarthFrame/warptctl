@@ -1,49 +1,59 @@
-# Continuous integration
+# Continuous Integration & Release (CI/CD)
+
+The workflow setup mirrors the unified pipeline architecture in `mar`:
+
+```
+test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
+  └──► dist (Linux x86_64 musl, Linux ARM64 musl, macOS arm64/amd64, Windows amd64)
+        └──► integration-test (against Linux x86_64 musl release binary)
+              └──► release (v* tag pushes only)
+```
 
 ## Workflows
 
 | Workflow | Trigger | Description |
 |----------|---------|-------------|
-| CI | Push to `main`, `master`, or `kimi/*`; pull requests to `main` or `master` | Lint, test, and build release binaries |
-| Release | Version tags matching `v*` | Same validation, then publish a GitHub Release |
-| Check | Invoked by CI and Release | `rustfmt`, Clippy, unit tests, and Python checks (Ubuntu) |
-| Build binaries | Runs after Check succeeds | Release builds for Linux, macOS, and Windows |
+| `ci.yml` (`CI/CD`) | Push to `main`/`master`, `v*` tags, PRs to `main`/`master`, `workflow_dispatch`, or `workflow_call` | Full pipeline: test matrix, distribution builds, integration test gate, and automated GitHub Release on tags. |
+| `trigger.yml` (`PR Comment Trigger`) | Issue/PR comment created | Security gate for PR comments. Evaluates commenters against `.github/ci-approvers` and executes `run tests` or `cancel ci`. |
 
-## Pipeline design
+## Pipeline Design
 
-The Check job runs first on a single Ubuntu runner. Build jobs for macOS and Windows start only after Check passes, which limits CI cost on failed commits. Concurrent runs on the same branch are cancelled when a newer commit is pushed.
+1. **Test Matrix (`test`)**:
+   - Runs unit tests and Python test suites across `ubuntu-22.04`, `ubuntu-24.04`, and `macos-latest`.
+   - Checks code formatting (`rustfmt`) and lints (`clippy -D warnings`).
+   - Uses `fail-fast: true` to prevent resource waste if unit tests fail.
 
-On Linux, integration tests execute against the musl release binary rather than `cargo run`.
+2. **Distribution Matrix (`dist`)**:
+   - Only runs after all test matrix entries succeed.
+   - Builds clean static and native release binaries:
+     - Linux x86_64 musl (`warptctl-linux-amd64`)
+     - Linux ARM64 musl via `cross` (`warptctl-linux-arm64`)
+     - macOS ARM64 (`warptctl-macos-arm64`)
+     - macOS Intel x86_64 (`warptctl-macos-amd64`)
+     - Windows x86_64 MSVC (`warptctl-windows-amd64.exe`)
+   - Packages Debian package (`.deb`) and generates CycloneDX 1.5 & SPDX 2.3 SBOMs.
+   - Maintains compatibility copies/symlinks for `powermeasure`.
 
-## Release artifacts
+3. **Integration Test Gate (`integration-test`)**:
+   - Downloads the compiled `warptctl-linux-amd64` musl artifact.
+   - Bootstraps the daemon in mock test mode and runs the full test suite (`tests/integration_test.sh`).
+   - Ensures only verified binaries can be published to releases.
 
-| Artifact | Target |
-|----------|--------|
-| `warpt-power-daemon-linux-amd64` | `x86_64-unknown-linux-musl` |
-| `warpt-power-daemon-macos-arm64` | `aarch64-apple-darwin` |
-| `warpt-power-daemon-macos-amd64` | `x86_64-apple-darwin` |
-| `warpt-power-daemon-windows-amd64.exe` | `x86_64-pc-windows-msvc` |
+4. **Release (`release`)**:
+   - Only triggers on version tags (`v*`).
+   - Merges all platform artifacts and generates `SHA256SUMS.txt`.
+   - Creates/publishes the GitHub Release via `softprops/action-gh-release@v2`.
+   - Automatically computes the release source tarball SHA256 and updates `deploy/homebrew/warptctl.rb`.
 
-Release artifacts include NVIDIA NVML support (loaded from the host driver at runtime). On machines without an NVIDIA GPU or driver, NVML is skipped at startup with an informational log line.
+## PR Comment Commands
 
-## Creating a release
+Authorized users listed in `.github/ci-approvers` can trigger and control CI on pull requests by commenting:
+- `run tests` — Trigger the CI pipeline on the PR head commit.
+- `cancel ci` or `stop ci` — Cancel any in-progress CI runs for the PR head commit.
+
+## Creating a Release
 
 ```sh
-git tag -a v0.1.0 -m "v0.1.0"
-git push origin v0.1.0
-```
-
-The Release workflow attaches all platform binaries, the Debian `.deb` package, and a `SHA256SUMS` file to the GitHub Release.
-
-## Local validation
-
-```sh
-pip install -r requirements-dev.txt
-pre-commit install
-pre-commit run --all-files
-
-make lint
-make test
-make test-integration
-cd aggregator && pip install -e ".[dev]" && pytest -v
+git tag -a v0.2.0 -m "v0.2.0"
+git push origin v0.2.0
 ```

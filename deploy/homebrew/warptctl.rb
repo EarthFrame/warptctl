@@ -2,6 +2,7 @@ class Warptctl < Formula
   desc "Node-level power measurement daemon and CLI for Warpt"
   homepage "https://github.com/EarthFrame/warpt-daemon"
   url "https://github.com/EarthFrame/warpt-daemon/archive/refs/tags/v0.2.0.tar.gz"
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
   head "https://github.com/EarthFrame/warpt-daemon.git", branch: "main"
 

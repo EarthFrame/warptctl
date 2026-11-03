@@ -132,6 +132,12 @@ jobs:
           toolchain: stable
           targets: ${{ matrix.target }}
 
+      - name: Setup Python
+        if: matrix.is-windows == false
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install musl tools (Linux x86_64)
         if: matrix.target == 'x86_64-unknown-linux-musl'
         run: |

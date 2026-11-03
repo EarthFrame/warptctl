@@ -23,43 +23,98 @@ import datetime
 import json
 import re
 import sys
-import tomllib
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List
+
+try:
+    import tomllib
+except ModuleNotFoundError:
+    try:
+        import tomli as tomllib
+    except ModuleNotFoundError:
+        tomllib = None
 
 
 def parse_cargo_lock(lock_path: Path) -> List[Dict[str, Any]]:
     if not lock_path.exists():
         return []
-    with open(lock_path, "rb") as f:
-        data = tomllib.load(f)
 
+    if tomllib is not None:
+        with open(lock_path, "rb") as f:
+            data = tomllib.load(f)
+        packages = []
+        for pkg in data.get("package", []):
+            name = pkg.get("name")
+            version = pkg.get("version")
+            checksum = pkg.get("checksum")
+            source = pkg.get("source", "")
+            packages.append({
+                "name": name,
+                "version": version,
+                "purl": f"pkg:cargo/{name}@{version}",
+                "ecosystem": "cargo",
+                "checksum": checksum,
+                "is_root": not source,
+            })
+        return packages
+
+    # Fallback line-by-line parser when tomllib is not available (Python < 3.11)
     packages = []
-    for pkg in data.get("package", []):
-        name = pkg.get("name")
-        version = pkg.get("version")
-        checksum = pkg.get("checksum")
-        source = pkg.get("source", "")
-        packages.append({
-            "name": name,
-            "version": version,
-            "purl": f"pkg:cargo/{name}@{version}",
-            "ecosystem": "cargo",
-            "checksum": checksum,
-            "is_root": not source,
-        })
+    current_pkg: Dict[str, Any] = {}
+    with open(lock_path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line == "[[package]]":
+                if current_pkg.get("name") and current_pkg.get("version"):
+                    packages.append(current_pkg)
+                current_pkg = {"ecosystem": "cargo", "checksum": None, "is_root": True}
+            elif "=" in line and current_pkg:
+                key, val = line.split("=", 1)
+                key = key.strip()
+                val = val.strip().strip('"')
+                if key == "name":
+                    current_pkg["name"] = val
+                elif key == "version":
+                    current_pkg["version"] = val
+                elif key == "checksum":
+                    current_pkg["checksum"] = val
+                elif key == "source":
+                    current_pkg["is_root"] = not val
+        if current_pkg.get("name") and current_pkg.get("version"):
+            packages.append(current_pkg)
+
+    for pkg in packages:
+        pkg["purl"] = f"pkg:cargo/{pkg['name']}@{pkg['version']}"
     return packages
 
 
 def parse_pyproject_dependencies(pyproject_path: Path, ecosystem_label: str) -> List[Dict[str, Any]]:
     if not pyproject_path.exists():
         return []
-    with open(pyproject_path, "rb") as f:
-        data = tomllib.load(f)
 
-    project = data.get("project", {})
-    deps = project.get("dependencies", [])
+    deps: List[str] = []
+    if tomllib is not None:
+        with open(pyproject_path, "rb") as f:
+            data = tomllib.load(f)
+        project = data.get("project", {})
+        deps = project.get("dependencies", [])
+    else:
+        # Fallback parser for dependencies list in pyproject.toml
+        in_deps = False
+        with open(pyproject_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("dependencies = ["):
+                    in_deps = True
+                    continue
+                if in_deps:
+                    if line.startswith("]"):
+                        break
+                    dep_str = line.strip(',"\' ')
+                    if dep_str:
+                        deps.append(dep_str)
+
     packages = []
     for dep in deps:
         # e.g. "fastapi>=0.115.0", "pydantic>=2.0"

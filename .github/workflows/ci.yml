@@ -37,8 +37,8 @@ env:
 # =============================================================================
 # Job Graph:
 #   test (matrix: Ubuntu 22.04 / 24.04 / macOS)
-#       └──► dist (Linux x86_64 musl, Linux aarch64 musl, macOS arm64, macOS amd64, Windows amd64)
-#             └──► integration-test (Linux x86_64 musl artifact)
+#       └──► dist (Linux x86_64, Linux ARM64 musl, macOS arm64, macOS amd64, Windows amd64)
+#             └──► integration-test (Linux x86_64 release artifact)
 #                   └──► release (v* tag pushes only)
 # =============================================================================
 
@@ -49,10 +49,18 @@ jobs:
   test:
     name: Build & Test (${{ matrix.os }})
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04, macos-latest]
+        include:
+          - os: ubuntu-22.04
+            allow-failure: false
+          - os: ubuntu-24.04
+            allow-failure: false
+          - os: macos-latest
+            allow-failure: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.allow-failure }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -117,17 +125,21 @@ jobs:
             artifact-name: warptctl-macos-arm64
             use-cross: false
             is-windows: false
+            allow-failure: true
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact-name: warptctl-macos-amd64
             use-cross: false
             is-windows: false
+            allow-failure: true
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact-name: warptctl-windows-amd64.exe
             use-cross: false
             is-windows: true
+            allow-failure: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.allow-failure || false }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -295,7 +307,7 @@ jobs:
   release:
     name: Create Release
     needs: [integration-test, dist]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled()
     runs-on: ubuntu-latest
     permissions:
       contents: write

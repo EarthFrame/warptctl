@@ -4,8 +4,8 @@ The workflow setup mirrors the unified pipeline architecture in `mar`:
 
 ```
 test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
-  └──► dist (Linux x86_64 musl, Linux ARM64 musl, macOS arm64/amd64, Windows amd64)
-        └──► integration-test (against Linux x86_64 musl release binary)
+  └──► dist (Linux x86_64, Linux ARM64 musl, macOS arm64/amd64, Windows amd64)
+        └──► integration-test (against Linux x86_64 release binary)
               └──► release (v* tag pushes only)
 ```
 
@@ -26,7 +26,7 @@ test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
 2. **Distribution Matrix (`dist`)**:
    - Only runs after all test matrix entries succeed.
    - Builds clean static and native release binaries:
-     - Linux x86_64 musl (`warptctl-linux-amd64`)
+     - Linux x86_64 (`warptctl-linux-amd64`)
      - Linux ARM64 musl via `cross` (`warptctl-linux-arm64`)
      - macOS ARM64 (`warptctl-macos-arm64`)
      - macOS Intel x86_64 (`warptctl-macos-amd64`)
@@ -35,7 +35,7 @@ test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
    - Maintains compatibility copies/symlinks for `powermeasure`.
 
 3. **Integration Test Gate (`integration-test`)**:
-   - Downloads the compiled `warptctl-linux-amd64` musl artifact.
+   - Downloads the compiled `warptctl-linux-amd64` artifact.
    - Bootstraps the daemon in mock test mode and runs the full test suite (`tests/integration_test.sh`).
    - Ensures only verified binaries can be published to releases.
 

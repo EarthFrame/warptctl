@@ -1,0 +1,11 @@
+Package: warpt-aggregator
+Version: __VERSION__
+Section: utils
+Priority: optional
+Architecture: all
+Maintainer: EarthFrame Corporation <support@earthframe.com>
+Depends: python3 (>= 3.10), python3-venv
+Description: Central fleet telemetry aggregator and dashboard for Warpt Power
+ Warpt-aggregator collects, aggregates, and stores energy and power metrics
+ pushed from nodes running warptctl. It provides historical rollups (hourly and
+ daily), token-based enrollment, and a built-in web dashboard.

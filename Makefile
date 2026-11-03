@@ -167,7 +167,7 @@ deb-warptctl: release
 	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/powermeasure
 	@ln -sf warptctl $(PROJECT_NAME)-$(PKG_VERSION)/usr/bin/power-client
 	@cp deploy/systemd/warptctl.service $(PROJECT_NAME)-$(PKG_VERSION)/lib/systemd/system/warptctl.service
-	@sed -n '/^Source:/,/^Package: warpt-aggregator/p' debian/control | head -n -1 > $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/control
+	@sed -e "s/__VERSION__/$(PKG_VERSION)/g" -e "s/__ARCH__/$$(dpkg --print-architecture 2>/dev/null || echo amd64)/g" debian/warptctl.control > $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/control
 	@cp debian/warptctl.postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst
 	@cp debian/warptctl.postrm $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
 	@chmod 755 $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postinst $(PROJECT_NAME)-$(PKG_VERSION)/DEBIAN/postrm
@@ -183,8 +183,7 @@ deb-aggregator:
 	@mkdir -p warpt-aggregator-$(PKG_VERSION)/DEBIAN
 	@cp -r aggregator/aggregator aggregator/pyproject.toml warpt-aggregator-$(PKG_VERSION)/usr/lib/warpt-aggregator/
 	@cp debian/warpt-aggregator.service warpt-aggregator-$(PKG_VERSION)/lib/systemd/system/warpt-aggregator.service
-	@awk '/^Package: warpt-aggregator/{found=1} found{print}' debian/control > warpt-aggregator-$(PKG_VERSION)/DEBIAN/control
-	@sed -i.bak '1iSource: warptctl\nSection: utils\nPriority: optional\nMaintainer: EarthFrame Corporation <support@earthframe.com>\nVersion: $(PKG_VERSION)\n' warpt-aggregator-$(PKG_VERSION)/DEBIAN/control && rm -f warpt-aggregator-$(PKG_VERSION)/DEBIAN/control.bak
+	@sed -e "s/__VERSION__/$(PKG_VERSION)/g" debian/warpt-aggregator.control > warpt-aggregator-$(PKG_VERSION)/DEBIAN/control
 	@cp debian/warpt-aggregator.postinst warpt-aggregator-$(PKG_VERSION)/DEBIAN/postinst
 	@cp debian/warpt-aggregator.postrm warpt-aggregator-$(PKG_VERSION)/DEBIAN/postrm
 	@chmod 755 warpt-aggregator-$(PKG_VERSION)/DEBIAN/postinst warpt-aggregator-$(PKG_VERSION)/DEBIAN/postrm

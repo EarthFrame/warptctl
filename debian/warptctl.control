@@ -1,0 +1,14 @@
+Package: warptctl
+Version: __VERSION__
+Section: utils
+Priority: optional
+Architecture: __ARCH__
+Maintainer: EarthFrame Corporation <support@earthframe.com>
+Depends: libc6
+Provides: warpt-power-daemon, powermeasure
+Replaces: warpt-power-daemon (<< 0.2.0)
+Description: Node-level power measurement daemon and CLI for Warpt
+ Warptctl is a unified node-level power measurement service and CLI tool that
+ monitors hardware power consumption (RAPL, NVML, powermetrics, etc.), exposes
+ metrics via a local REST API, provides command energy profiling, and manages
+ telemetry push to fleet aggregators.

@@ -4,7 +4,6 @@ Section: utils
 Priority: optional
 Architecture: __ARCH__
 Maintainer: EarthFrame Corporation <support@earthframe.com>
-Depends: libc6
 Provides: warpt-power-daemon, powermeasure
 Replaces: warpt-power-daemon (<< 0.2.0)
 Description: Node-level power measurement daemon and CLI for Warpt

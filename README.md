@@ -26,7 +26,10 @@ The daemon runs in the background automatically.
 #### Ubuntu / Debian (APT)
 ```sh
 # For compute nodes (client daemon + CLI + measure):
-sudo apt install ./warptctl_0.2.0_amd64.deb
+# x86_64:
+sudo apt install ./warptctl_0.2.0-1_amd64.deb
+# ARM64 (AWS Graviton, Ampere, Raspberry Pi 4/5):
+sudo apt install ./warptctl_0.2.0-1_arm64.deb
 ```
 The systemd service (`warptctl.service`) is enabled and started automatically.
 
@@ -127,9 +130,9 @@ Open **`http://localhost:8000/`** in your browser.
 
 <a id="ubuntu--debian-apt-aggregator"></a>
 ### Run via Debian Package (APT)
-For dedicated management/monitoring hosts, install the aggregator service package:
+For dedicated management/monitoring hosts, install the aggregator service package (architecture-independent `all` package, works on both x86_64 and ARM64):
 ```sh
-sudo apt install ./warpt-aggregator_0.2.0_all.deb
+sudo apt install ./warpt-aggregator_0.2.0-1_all.deb
 ```
 This installs an isolated runtime in `/usr/lib/warpt-aggregator/venv`, sets up `/var/lib/warpt-aggregator`, configures `/etc/warpt/aggregator.env`, and enables `warpt-aggregator.service` on port `8000`.
 

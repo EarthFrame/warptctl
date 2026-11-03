@@ -43,7 +43,8 @@ def test_healthz_and_now(tmp_path):
         assert len(body["nodes"]) == 1
         assert body["nodes"][0]["name"] == "Lab GPU"
         assert body["nodes"][0]["description"] == "8×A100"
-        assert body["nodes"][0]["error"] == "not polled yet"
+        assert body["nodes"][0]["reachable"] is False
+        assert body["nodes"][0]["error"]  # "not polled yet" or background poll connection failure
 
         r = client.get("/api/v1/aggregate/history?granularity=hour&days=7")
         assert r.status_code == 200
@@ -65,6 +66,57 @@ def test_healthz_and_now(tmp_path):
         r = client.get("/api/v1/about")
         assert r.status_code == 200
         assert r.json()["service"] == "warpt-aggregator"
+
+
+async def test_active_running_node_polling(tmp_path, monkeypatch):
+    nodes_path = tmp_path / "nodes.yaml"
+    _write_nodes(nodes_path)
+    settings = Settings(data_dir=tmp_path / "data", nodes_config=nodes_path)
+    app = create_app(settings)
+
+    async def mock_fetch_node(client, node):
+        return {
+            "reachable": True,
+            "watts": 245.5,
+            "timestamp": 1700000000.0,
+            "joules_since_reset": 12345.0,
+            "reset_time": 1699990000.0,
+            "error": None,
+        }
+
+    monkeypatch.setattr("aggregator.collector_loop.poll_all_nodes", lambda nodes: asyncio.gather(*[mock_fetch_node(None, n) for n in nodes]).then(lambda res: {n.id: r for n, r in zip(nodes, res)}) if hasattr(asyncio, "then") else None)
+    
+    # Or simpler: monkeypatch poll_all_nodes directly
+    async def mock_poll_all_nodes(nodes):
+        return {
+            node.id: {
+                "reachable": True,
+                "watts": 245.5,
+                "timestamp": 1700000000.0,
+                "joules_since_reset": 12345.0,
+                "reset_time": 1699990000.0,
+                "error": None,
+            }
+            for node in nodes
+        }
+
+    monkeypatch.setattr("aggregator.collector_loop.poll_all_nodes", mock_poll_all_nodes)
+
+    with TestClient(app) as client:
+        await app.state.collector._poll_once()
+
+        r = client.get("/api/v1/aggregate/now")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["total_watts"] == 245.5
+        assert body["active_nodes"] == 1
+        assert len(body["nodes"]) == 1
+        node = body["nodes"][0]
+        assert node["id"] == "gpu-01"
+        assert node["name"] == "Lab GPU"
+        assert node["reachable"] is True
+        assert node["watts"] == 245.5
+        assert node["error"] is None
 
 
 def test_public_routes_work_without_token(tmp_path):

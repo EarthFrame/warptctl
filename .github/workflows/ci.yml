@@ -178,14 +178,19 @@ jobs:
           fi
 
       - name: Build Debian packages (.deb) and SBOM
-        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-unknown-linux-musl'
         run: |
           VERSION="${GITHUB_REF#refs/tags/v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF" ]; then
             VERSION=$(cat VERSION 2>/dev/null || echo "0.2.0")
           fi
           PKG_VERSION="${VERSION}-1"
-          ARCH=$(dpkg --print-architecture)
+
+          if [ "${{ matrix.target }}" = "aarch64-unknown-linux-musl" ]; then
+            ARCH="arm64"
+          else
+            ARCH="amd64"
+          fi
 
           # 1. warptctl deb
           PKG_DIR="warptctl-${PKG_VERSION}"
@@ -202,20 +207,22 @@ jobs:
           dpkg-deb --build "${PKG_DIR}" "dist/warptctl_${PKG_VERSION}_${ARCH}.deb"
           rm -rf "${PKG_DIR}"
 
-          # 2. warpt-aggregator deb
-          AGG_PKG_DIR="warpt-aggregator-${PKG_VERSION}"
-          mkdir -p "${AGG_PKG_DIR}/usr/lib/warpt-aggregator" "${AGG_PKG_DIR}/lib/systemd/system" "${AGG_PKG_DIR}/DEBIAN"
-          cp -r aggregator/aggregator aggregator/pyproject.toml "${AGG_PKG_DIR}/usr/lib/warpt-aggregator/"
-          cp debian/warpt-aggregator.service "${AGG_PKG_DIR}/lib/systemd/system/warpt-aggregator.service"
-          sed -e "s/__VERSION__/${PKG_VERSION}/g" debian/warpt-aggregator.control > "${AGG_PKG_DIR}/DEBIAN/control"
-          cp debian/warpt-aggregator.postinst "${AGG_PKG_DIR}/DEBIAN/postinst"
-          cp debian/warpt-aggregator.postrm "${AGG_PKG_DIR}/DEBIAN/postrm"
-          chmod 755 "${AGG_PKG_DIR}/DEBIAN/postinst" "${AGG_PKG_DIR}/DEBIAN/postrm"
-          dpkg-deb --build "${AGG_PKG_DIR}" "dist/warpt-aggregator_${PKG_VERSION}_all.deb"
-          rm -rf "${AGG_PKG_DIR}"
+          # 2. warpt-aggregator deb (architecture-independent, build once on amd64)
+          if [ "$ARCH" = "amd64" ]; then
+            AGG_PKG_DIR="warpt-aggregator-${PKG_VERSION}"
+            mkdir -p "${AGG_PKG_DIR}/usr/lib/warpt-aggregator" "${AGG_PKG_DIR}/lib/systemd/system" "${AGG_PKG_DIR}/DEBIAN"
+            cp -r aggregator/aggregator aggregator/pyproject.toml "${AGG_PKG_DIR}/usr/lib/warpt-aggregator/"
+            cp debian/warpt-aggregator.service "${AGG_PKG_DIR}/lib/systemd/system/warpt-aggregator.service"
+            sed -e "s/__VERSION__/${PKG_VERSION}/g" debian/warpt-aggregator.control > "${AGG_PKG_DIR}/DEBIAN/control"
+            cp debian/warpt-aggregator.postinst "${AGG_PKG_DIR}/DEBIAN/postinst"
+            cp debian/warpt-aggregator.postrm "${AGG_PKG_DIR}/DEBIAN/postrm"
+            chmod 755 "${AGG_PKG_DIR}/DEBIAN/postinst" "${AGG_PKG_DIR}/DEBIAN/postrm"
+            dpkg-deb --build "${AGG_PKG_DIR}" "dist/warpt-aggregator_${PKG_VERSION}_all.deb"
+            rm -rf "${AGG_PKG_DIR}"
 
-          # 3. SBOM generation
-          python3 scripts/generate_sbom.py --out-dir dist
+            # 3. SBOM generation
+            python3 scripts/generate_sbom.py --out-dir dist
+          fi
           ls -lh dist/
 
       - name: Upload artifact

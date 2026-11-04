@@ -121,6 +121,16 @@ check_daemon_awake() {
     log_info "Checking if daemon is awake on $BASE_URL..."
 
     if ! curl -sf --connect-timeout "$TIMEOUT_SECS" "${BASE_URL}/healthz" > /dev/null 2>&1; then
+        if [[ -z "${POWER_DAEMON_ADDR:-}" ]]; then
+            local fallback_url="http://127.0.0.1:8080/public/v1/warpt"
+            if curl -sf --connect-timeout "$TIMEOUT_SECS" "${fallback_url}/healthz" > /dev/null 2>&1; then
+                TEST_ADDR="127.0.0.1:8080"
+                BASE_URL="$fallback_url"
+                log_info "Found daemon on fallback port 8080."
+                log_info "Daemon is awake and ready."
+                return 0
+            fi
+        fi
         log_error "Daemon is not responding at ${BASE_URL}/healthz"
         log_error "Make sure the daemon is running before starting integration tests."
         exit 1
@@ -433,8 +443,10 @@ test_concurrent() {
 
 test_warptctl_cli() {
     log_info "Testing warptctl CLI commands..."
-    local warptctl_bin=""
-    if [[ -x "target/debug/warptctl" ]]; then
+    local warptctl_bin="${WARPTCTL_BIN:-}"
+    if [[ -n "$warptctl_bin" && -x "$warptctl_bin" ]]; then
+        :
+    elif [[ -x "target/debug/warptctl" ]]; then
         warptctl_bin="target/debug/warptctl"
     elif [[ -x "../target/debug/warptctl" ]]; then
         warptctl_bin="../target/debug/warptctl"
@@ -442,6 +454,10 @@ test_warptctl_cli() {
         warptctl_bin="target/release/warptctl"
     elif [[ -x "../target/release/warptctl" ]]; then
         warptctl_bin="../target/release/warptctl"
+    elif [[ -x "../dist/warptctl-linux-amd64" ]]; then
+        warptctl_bin="../dist/warptctl-linux-amd64"
+    elif [[ -x "../dist/warptctl" ]]; then
+        warptctl_bin="../dist/warptctl"
     fi
 
     if [[ -z "$warptctl_bin" ]]; then

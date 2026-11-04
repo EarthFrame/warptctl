@@ -21,7 +21,7 @@ struct Cli {
     #[arg(long, global = true)]
     daemon: bool,
 
-    /// Target warpt daemon URL (default: http://127.0.0.1:8080 or $POWER_DAEMON_URL)
+    /// Target warpt daemon URL (default: http://127.0.0.1:8088 or $POWER_DAEMON_URL)
     #[arg(long, global = true)]
     daemon_url: Option<String>,
 }
@@ -30,7 +30,7 @@ struct Cli {
 enum Commands {
     /// Start the background power sampling and telemetry daemon
     Daemon {
-        /// Listen address (overrides config, default: 127.0.0.1:8080)
+        /// Listen address (overrides config, default: 127.0.0.1:8088)
         #[arg(long)]
         addr: Option<String>,
     },
@@ -156,7 +156,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let default_daemon_url = cli
         .daemon_url
         .or_else(|| env::var("POWER_DAEMON_URL").ok())
-        .unwrap_or_else(|| "http://127.0.0.1:8080".to_string());
+        .unwrap_or_else(|| "http://127.0.0.1:8088".to_string());
 
     if cli.daemon {
         init_tracing();

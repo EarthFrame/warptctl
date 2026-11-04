@@ -21,7 +21,7 @@ class Warptctl < Formula
     unless config_file.exist?
       config_file.write <<~EOS
         [daemon]
-        addr = "127.0.0.1:8080"
+        addr = "127.0.0.1:8088"
         sample_interval_ms = 1000
         mask_hostname = true
 
@@ -37,7 +37,7 @@ class Warptctl < Formula
     keep_alive true
     log_path var/"log/warptctl.log"
     error_log_path var/"log/warptctl.log"
-    environment_variables POWER_DAEMON_ADDR: "127.0.0.1:8080"
+    environment_variables POWER_DAEMON_ADDR: "127.0.0.1:8088"
   end
 
   test do

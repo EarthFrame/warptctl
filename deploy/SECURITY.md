@@ -390,7 +390,7 @@ The per-node API returns power metrics only, but combined with DNS or hostnames 
 |---------|-------------|------------|
 | **Push** enrollment tokens | Short TTL in dev OK | Strong random; revoke on leak; optional approval queue |
 | **Pull** `ALLOWED_IPS` | Empty OK on isolated network | **Required** |
-| `POWER_DAEMON_ADDR` | `127.0.0.1:8080` | `127.0.0.1:8080` |
+| `POWER_DAEMON_ADDR` | `127.0.0.1:8088` | `127.0.0.1:8088` |
 | `AGGREGATOR_API_TOKEN` | Unset OK | Set for admin + collaborator API |
 | Public HTTPS edge | Optional locally | Aggregator hostname + TLS |
 | Cloudflare WAF | Optional | **Enabled** on public zones |

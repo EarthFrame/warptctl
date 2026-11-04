@@ -24,7 +24,7 @@ pub struct DaemonSection {
 }
 
 fn default_addr() -> String {
-    "127.0.0.1:8080".into()
+    "127.0.0.1:8088".into()
 }
 
 fn default_sample_ms() -> u64 {

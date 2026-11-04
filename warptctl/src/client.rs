@@ -577,7 +577,7 @@ pub async fn run_measure_compat() -> Result<(), Box<dyn std::error::Error>> {
         println!("powermeasure — Measure energy consumption of a command\n");
         println!("Usage:\n  powermeasure [OPTIONS] [--] <COMMAND...>\n");
         println!("Options:");
-        println!("  --daemon-url <URL>    warpt daemon URL (default: http://127.0.0.1:8080 or $POWER_DAEMON_URL)");
+        println!("  --daemon-url <URL>    warpt daemon URL (default: http://127.0.0.1:8088 or $POWER_DAEMON_URL)");
         println!("  --rate <RATE>         Electricity rate in $/kWh (default: 0.12)");
         println!("  --json                Output JSON summary to stdout");
         println!("  -h, --help            Print help\n");
@@ -588,7 +588,7 @@ pub async fn run_measure_compat() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let daemon_url =
-        std::env::var("POWER_DAEMON_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".into());
+        std::env::var("POWER_DAEMON_URL").unwrap_or_else(|_| "http://127.0.0.1:8088".into());
     let mut rate = 0.12;
     let mut json_output = false;
     let mut cmd_start = 0;
@@ -645,7 +645,7 @@ pub async fn run_power_client_compat() -> Result<(), Box<dyn std::error::Error>>
     }
 
     let daemon_url =
-        std::env::var("POWER_DAEMON_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".into());
+        std::env::var("POWER_DAEMON_URL").unwrap_or_else(|_| "http://127.0.0.1:8088".into());
 
     let cmd = &args[0];
     match cmd.as_str() {

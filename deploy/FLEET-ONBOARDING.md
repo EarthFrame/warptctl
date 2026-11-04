@@ -52,9 +52,9 @@ sudo warptctl join --aggregator "https://power.example.com" --token "we_..."
 sudo ./scripts/install.sh --aggregator "https://power.example.com" --enrollment-token "we_..."
 ```
 
-The installer writes `/etc/warpt/config.toml`, installs the binary, and joins the fleet. Local API: `http://127.0.0.1:8080`.
+The installer writes `/etc/warpt/config.toml`, installs the binary, and joins the fleet. Local API: `http://127.0.0.1:8088`.
 
-**Docker / Nextflow:** `POWER_DAEMON_URL=http://host.docker.internal:8080` (Docker Desktop).
+**Docker / Nextflow:** `POWER_DAEMON_URL=http://host.docker.internal:8088` (Docker Desktop).
 
 **Runtime tuning:** `sudo warpt-config set fleet.push_interval_secs 120` or edit config and restart.
 

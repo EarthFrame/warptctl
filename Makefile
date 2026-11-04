@@ -118,9 +118,10 @@ install-linux-service:
 	sudo $(MAKE) _install-linux-service
 
 _install-linux-service:
-	id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon
-	getent group powercap >/dev/null || groupadd powercap
-	usermod -aG powercap warpt-power-daemon
+	getent group warpt-power-daemon >/dev/null 2>&1 || groupadd --system warpt-power-daemon 2>/dev/null || true
+	id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system -g warpt-power-daemon --no-create-home --shell /usr/sbin/nologin warpt-power-daemon 2>/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon 2>/dev/null || true
+	getent group powercap >/dev/null || groupadd --system powercap 2>/dev/null || true
+	usermod -aG powercap warpt-power-daemon 2>/dev/null || true
 	install -m 644 deploy/systemd/warptctl.service /etc/systemd/system/warptctl.service
 	systemctl daemon-reload
 	systemctl enable --now warptctl

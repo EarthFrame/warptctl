@@ -2,15 +2,16 @@
 set -e
 
 if [ "$1" = "configure" ]; then
-    id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon
-    getent group powercap >/dev/null || groupadd powercap
+    getent group warpt-power-daemon >/dev/null 2>&1 || groupadd --system warpt-power-daemon 2>/dev/null || true
+    id -u warpt-power-daemon >/dev/null 2>&1 || useradd --system -g warpt-power-daemon --no-create-home --shell /usr/sbin/nologin warpt-power-daemon 2>/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon 2>/dev/null || true
+    getent group powercap >/dev/null || groupadd --system powercap 2>/dev/null || true
     usermod -aG powercap warpt-power-daemon 2>/dev/null || true
 
     mkdir -p /etc/warpt
     if [ ! -f /etc/warpt/config.toml ]; then
         cat <<'EOF' > /etc/warpt/config.toml
 [daemon]
-addr = "127.0.0.1:8080"
+addr = "127.0.0.1:8088"
 sample_interval_ms = 1000
 mask_hostname = true
 

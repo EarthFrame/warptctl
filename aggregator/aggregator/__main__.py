@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
-import uvicorn
+import sys
 
-from aggregator.config import Settings
-from aggregator.main import create_app
-
-
-def main() -> None:
-    settings = Settings()
-    app = create_app(settings)
-    uvicorn.run(app, host=settings.host, port=settings.port, log_level="info")
-
+from aggregator.cli import main
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

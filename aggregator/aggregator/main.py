@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from aggregator.api.admin_routes import admin_router
 from aggregator.api.fleet_routes import ingest_router, router as fleet_router
 from aggregator.api.routes import public_router, router as api_router
+from aggregator.auth import AdminLockoutTracker
 from aggregator.collector_loop import CollectorLoop
 from aggregator.config import Settings, load_nodes
 from aggregator.fleet_registry import FleetRegistry
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(title="Power Aggregator", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.admin_lockout_tracker = AdminLockoutTracker()
 
     templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
     static_dir = BASE_DIR / "static"

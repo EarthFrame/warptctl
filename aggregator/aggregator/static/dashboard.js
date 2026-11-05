@@ -46,7 +46,7 @@
       },
     });
     if (r.status === 401) {
-      throw new Error("Unauthorized — set Admin API token (AGGREGATOR_API_TOKEN)");
+      throw new Error("Unauthorized — set Admin API token (AGGREGATOR_ADMIN_TOKEN)");
     }
     if (!r.ok) {
       const body = await r.text();

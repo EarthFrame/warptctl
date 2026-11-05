@@ -34,11 +34,14 @@ class Settings(BaseSettings):
     poll_interval_seconds: int | None = None
     api_token: str | None = None
     api_token_file: Path | None = None
+    admin_token: str | None = None
+    admin_token_file: Path | None = None
+    admin_allowed_ips: str | None = None
     database_url: str | None = None
     protect_dashboard: bool = False
     org_name: str = "EarthFrame"
     host: str = "0.0.0.0"
-    port: int = 8000
+    port: int = 8090
     hourly_retention_days: int = 7
     daily_retention_days: int = 365
     min_push_interval_secs: int = 5
@@ -62,6 +65,8 @@ class Settings(BaseSettings):
     def load_token_from_file(self) -> Settings:
         if not self.api_token and self.api_token_file and self.api_token_file.exists():
             self.api_token = self.api_token_file.read_text(encoding="utf-8").strip()
+        if not self.admin_token and self.admin_token_file and self.admin_token_file.exists():
+            self.admin_token = self.admin_token_file.read_text(encoding="utf-8").strip()
         return self
 
 

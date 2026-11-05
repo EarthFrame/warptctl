@@ -19,7 +19,8 @@ mask_hostname = true
 push_enabled = false
 allow_remote_policy = true
 EOF
-        chmod 644 /etc/warpt/config.toml
+        chown root:warpt-power-daemon /etc/warpt/config.toml 2>/dev/null || true
+        chmod 640 /etc/warpt/config.toml
     fi
 
     if [ -d /run/systemd/system ]; then

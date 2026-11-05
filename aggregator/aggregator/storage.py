@@ -124,6 +124,16 @@ class OperationalDB:
                 PRIMARY KEY (bucket_date, node_id)
             );
             CREATE INDEX IF NOT EXISTS idx_daily_bucket ON daily_rollups(bucket_date);
+            CREATE TABLE IF NOT EXISTS audit_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp REAL NOT NULL,
+                client_ip TEXT NOT NULL,
+                action TEXT NOT NULL,
+                target_id TEXT,
+                details TEXT NOT NULL,
+                status TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_events(timestamp);
             """
         )
         self._ensure_column("fleet_nodes", "secret_expires_at", "REAL")
@@ -444,6 +454,41 @@ class OperationalDB:
                 ORDER BY bucket_date ASC
                 """,
                 (node_id, cutoff_str),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def log_audit_event(
+        self,
+        client_ip: str,
+        action: str,
+        target_id: str | None,
+        details: dict[str, Any] | str,
+        status: str = "ok",
+    ) -> None:
+        assert self._conn is not None
+        details_str = json.dumps(details) if isinstance(details, dict) else str(details)
+        now = time.time()
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO audit_events (timestamp, client_ip, action, target_id, details, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (now, client_ip, action, target_id, details_str, status),
+            )
+            self._conn.commit()
+
+    def get_audit_events(self, limit: int = 100) -> list[dict[str, Any]]:
+        assert self._conn is not None
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT id, timestamp, client_ip, action, target_id, details, status
+                FROM audit_events
+                ORDER BY timestamp DESC
+                LIMIT ?
+                """,
+                (limit,),
             ).fetchall()
         return [dict(r) for r in rows]
 

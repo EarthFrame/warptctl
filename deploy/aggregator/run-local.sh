@@ -21,6 +21,6 @@ if ! python3 -c "import aggregator" 2>/dev/null; then
 fi
 
 echo "Aggregator data: $DATA"
-echo "Listening on ${AGGREGATOR_HOST:-0.0.0.0}:${AGGREGATOR_PORT:-8000}"
-echo "Dashboard: http://127.0.0.1:${AGGREGATOR_PORT:-8000}/"
+echo "Listening on ${AGGREGATOR_HOST:-0.0.0.0}:${AGGREGATOR_PORT:-8090}"
+echo "Dashboard: http://127.0.0.1:${AGGREGATOR_PORT:-8090}/"
 exec python3 -m aggregator

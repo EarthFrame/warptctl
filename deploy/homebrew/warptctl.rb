@@ -29,6 +29,7 @@ class Warptctl < Formula
         push_enabled = false
         allow_remote_policy = true
       EOS
+      config_file.chmod 0640
     end
   end
 
@@ -40,7 +41,7 @@ class Warptctl < Formula
         brew services start warptctl
 
       To enroll this node into a fleet aggregator:
-        warptctl join --aggregator http://<aggregator-host>:8000 --token <TOKEN>
+        warptctl join --aggregator http://<aggregator-host>:8090 --token <TOKEN>
     EOS
   end
 

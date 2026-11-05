@@ -17,12 +17,12 @@ RUN useradd -u 1000 -m -s /bin/bash warpt && \
 
 ENV AGGREGATOR_DATA_DIR=/data
 ENV AGGREGATOR_HOST=0.0.0.0
-ENV AGGREGATOR_PORT=8000
+ENV AGGREGATOR_PORT=8090
 
 USER warpt
-EXPOSE 8000
+EXPOSE 8090
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
-  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/healthz')" || exit 1
+  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/api/v1/healthz')" || exit 1
 
 CMD ["warpt-aggregator"]

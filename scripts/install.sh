@@ -113,7 +113,12 @@ if [[ -n "$NODE_ID" ]]; then
   echo "node_id = \"${NODE_ID}\"" >> "$TMP_CONFIG"
 fi
 
-$USE_SUDO install -m 600 "$TMP_CONFIG" "$CONFIG_DIR/config.toml"
+if [[ "$CONFIG_DIR" == "/etc/warpt" ]]; then
+  $USE_SUDO install -m 640 "$TMP_CONFIG" "$CONFIG_DIR/config.toml"
+  $USE_SUDO chown root:warpt-power-daemon "$CONFIG_DIR/config.toml" 2>/dev/null || true
+else
+  install -m 600 "$TMP_CONFIG" "$CONFIG_DIR/config.toml"
+fi
 rm -f "$TMP_CONFIG"
 
 # Set up and activate background service
@@ -122,6 +127,8 @@ if [[ "$OS" == "linux" && "$CONFIG_DIR" == "/etc/warpt" ]]; then
     id -u warpt-power-daemon >/dev/null 2>&1 || $USE_SUDO useradd --system --no-create-home --shell /usr/sbin/nologin warpt-power-daemon || true
     getent group powercap >/dev/null 2>&1 || $USE_SUDO groupadd powercap || true
     $USE_SUDO usermod -aG powercap warpt-power-daemon 2>/dev/null || true
+    $USE_SUDO chown root:warpt-power-daemon "$CONFIG_DIR/config.toml" 2>/dev/null || true
+    $USE_SUDO chmod 640 "$CONFIG_DIR/config.toml" 2>/dev/null || true
     if [[ -n "$ROOT" && -f "$ROOT/deploy/systemd/warptctl.service" ]]; then
       $USE_SUDO install -m 644 "$ROOT/deploy/systemd/warptctl.service" /etc/systemd/system/warptctl.service
       $USE_SUDO systemctl daemon-reload

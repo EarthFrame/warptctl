@@ -2,7 +2,7 @@
 
 # Use the official up.sh script for all compose operations to ensure tailnet overlays are applied
 COMPOSE = ./up.sh
-API_URL = http://localhost:8000
+API_URL = http://localhost:8090
 
 up:
 	$(COMPOSE) up -d
@@ -45,3 +45,20 @@ status:
 
 # Run all connectivity and health checks
 check: verify health
+
+# Local CLI administration targets (run inside the aggregator container)
+token:
+	$(COMPOSE) exec aggregator warpt-aggregator enrollment issue $(if $(LABEL),--label $(LABEL),) $(if $(NODE_ID),--node-id $(NODE_ID),)
+
+tokens:
+	$(COMPOSE) exec aggregator warpt-aggregator enrollment list
+
+nodes:
+	$(COMPOSE) exec aggregator warpt-aggregator node list
+
+audit:
+	$(COMPOSE) exec aggregator warpt-aggregator audit
+
+config:
+	$(COMPOSE) exec aggregator warpt-aggregator config show
+

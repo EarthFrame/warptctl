@@ -25,10 +25,10 @@ class WarptAggregator < Formula
         brew services start warpt-aggregator
 
       Dashboard will be available at:
-        http://localhost:8000
+        http://localhost:8090
 
       To enroll a compute node running warptctl into this aggregator:
-        warptctl join --aggregator http://<aggregator-host>:8000 --token <TOKEN>
+        warptctl join --aggregator http://<aggregator-host>:8090 --token <TOKEN>
     EOS
   end
 
@@ -37,7 +37,7 @@ class WarptAggregator < Formula
     keep_alive true
     log_path var/"log/warpt-aggregator.log"
     error_log_path var/"log/warpt-aggregator.log"
-    environment_variables AGGREGATOR_PORT: "8000"
+    environment_variables AGGREGATOR_PORT: "8090"
   end
 
   test do

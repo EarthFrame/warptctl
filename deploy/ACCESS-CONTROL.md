@@ -48,13 +48,14 @@ flowchart TB
 
 ### Surface summary
 
-| Surface | Intended audience | Mechanism today | Notes |
-|---------|-------------------|-----------------|-------|
+| Surface | Intended audience | Mechanism | Notes |
+|---------|-------------------|-----------|-------|
 | Node `/public/v1/warpt/*` | Legacy pull only | `ALLOWED_IPS` in [daemon-edge](daemon-edge/) | Not used on push-first nodes (loopback only) |
-| `POST /api/v1/fleet/join` | New nodes | `enrollment_token` in body | Issued via admin API |
-| `POST /api/v1/ingest` | Registered nodes | Bearer `node_secret` | Push metrics |
-| Dashboard `/` + `/static` | Public | No auth (optional protect) | EarthFrame-branded UI |
-| Aggregator API `/api/v1/*` | Collaborators / admin | Optional `AGGREGATOR_API_TOKEN` | Admin PATCH for fleet/node policy |
+| `POST /api/v1/fleet/join` | New nodes | `enrollment_token` in body | Issued via admin API; anti-hijack enforced |
+| `POST /api/v1/ingest` | Registered nodes | Bearer `node_secret` | Outbound push metrics |
+| Dashboard `/` + `/static` | Public | No auth (optional protect) | EarthFrame-branded UI (uses `/api/v1/public/*`) |
+| Partner API `/api/v1/*` | Collaborators / integrations | Optional `AGGREGATOR_API_TOKEN` | Read-only power telemetry |
+| Admin API `/api/v1/admin/*` | Operators / admin | Required `AGGREGATOR_ADMIN_TOKEN` | Issue tokens, rotate secrets, audit logs, lockout |
 | Cloudflare `TUNNEL_TOKEN` | Operators only | `.env` on edge hosts | Legacy / public HTTPS edge |
 
 ---
@@ -111,32 +112,42 @@ The aggregator dashboard at `GET /` is intentionally public. It shows:
 
 It does **not** expose real hostnames, internal IPs, or per-node tunnel URLs.
 
-### Current behavior (important)
+### Public dashboard vs protected API
 
-The dashboard loads data by calling `/api/v1/*` from the browser **without** a Bearer token ([dashboard.html](aggregator/app/aggregator/templates/dashboard.html)).
-
-When `AGGREGATOR_API_TOKEN` is set in [auth.py](aggregator/app/aggregator/auth.py):
-
-- All `/api/v1/*` routes require `Authorization: Bearer <token>`.
-- The public dashboard **breaks** (401 on every chart/metric fetch).
-- Setting `AGGREGATOR_PROTECT_DASHBOARD=true` also locks `GET /` — the entire site requires a token.
-
-**Today you must choose one of:**
-
-| Configuration | Dashboard | API | Use when |
-|---------------|-----------|-----|----------|
-| No `AGGREGATOR_API_TOKEN` | Public | Public | Transparency-first; rely on WAF + rate limits for abuse |
-| Token set, `AGGREGATOR_PROTECT_DASHBOARD=false` | Public | Token required | Recommended: dashboard uses `/api/v1/public/*` |
-| Token set, `AGGREGATOR_PROTECT_DASHBOARD=true` | Token required | Token required | Private dashboard + API (not public transparency) |
-
-### Route split (implemented)
+The aggregator implements a clean route separation:
 
 | Path prefix | Auth | Consumer |
 |-------------|------|----------|
-| `/api/v1/public/*` | None | Dashboard browser fetches only |
-| `/api/v1/*` | Bearer required (when token set) | Collaborator scripts and integrations |
+| `/api/v1/public/*` | None | Dashboard browser fetches only (instantaneous watts, rollups, public node IDs) |
+| `/api/v1/*` | Bearer required (when `AGGREGATOR_API_TOKEN` set) | Collaborator scripts, monitoring agents, tray fleet mode |
+| `/api/v1/admin/*` | Bearer required (`AGGREGATOR_ADMIN_TOKEN`) | Fleet administration, token issuance, push policy, audit log |
 
-Same JSON responses on both prefixes.
+The public dashboard at `GET /` never exposes real hostnames, internal IPs, or per-node tunnel URLs.
+
+### Admin Endpoint Security & Network Lockdown (`/api/v1/admin/*`)
+
+Administrative endpoints are strictly protected with multiple defense-in-depth layers:
+
+1. **Zero-Network Administration (Recommended Lockdown Mode):**
+   - In production, you can block all `/api/v1/admin/*` traffic at the edge reverse proxy:
+     ```nginx
+     location /api/v1/admin/ {
+         return 403 "Admin access is disabled over the network. Use the server CLI.\n";
+     }
+     ```
+   - Administration is conducted **directly on the host via the local CLI**:
+     ```bash
+     # Issue an enrollment token without network transmission:
+     warpt-aggregator enrollment issue --label "node-01"
+     # Or inside Docker:
+     docker compose exec aggregator warpt-aggregator enrollment issue --label "node-01"
+     ```
+   - This eliminates network-based brute-force, token interception, or probing entirely.
+
+2. **Required Token (`AGGREGATOR_ADMIN_TOKEN`):** If unset, all admin endpoints return `401 Unauthorized` (`Admin API token not configured; set AGGREGATOR_ADMIN_TOKEN`). Constant-time comparison prevents timing attacks.
+3. **Brute-Force Lockout:** Tracks failed attempts per IP. 5 failed attempts within 5 minutes triggers an automatic 15-minute lockout (`429 Too Many Requests` with `Retry-After`).
+4. **Optional Network Allowlisting (`AGGREGATOR_ADMIN_ALLOWED_IPS`):** Comma-separated list of trusted client IPs or CIDRs (e.g. Tailscale tailnet `100.64.0.0/10` or office subnet). All other IPs receive `403 Forbidden`.
+5. **Structured Audit Log (`GET /api/v1/admin/audit` / `warpt-aggregator audit`):** Every mutation (issuing tokens, revoking nodes, rotating secrets, altering fleet settings) is persisted to SQLite and logged to `aggregator.audit` with client IP and parameters.
 
 ---
 

@@ -69,7 +69,7 @@ Artifacts are under `tray/src-tauri/target/release/`.
 ```toml
 mode = "local"
 daemon_url = "http://127.0.0.1:8088"
-aggregator_url = "http://127.0.0.1:8000"
+aggregator_url = "http://127.0.0.1:8090"
 aggregator_token = ""
 poll_interval_secs = 2
 electricity_rate = 0.12
@@ -77,7 +77,7 @@ electricity_rate = 0.12
 
 **Daemon / fleet push** settings are separate: `/etc/warpt/config.toml` on the machine running warpt-power-daemon (see root [README.md](../README.md) and [deploy/FLEET-ONBOARDING.md](../deploy/FLEET-ONBOARDING.md)).
 
-Fleet mode enforces a minimum poll interval of 30 seconds. Use the aggregator **API token** in tray settings (admin token, not enrollment tokens).
+Fleet mode enforces a minimum poll interval of 30 seconds. Use the aggregator **API token** in tray settings (`AGGREGATOR_API_TOKEN` for read-only queries or `AGGREGATOR_ADMIN_TOKEN`, not enrollment tokens).
 
 ## Environment variables
 

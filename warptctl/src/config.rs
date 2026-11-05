@@ -102,7 +102,25 @@ pub fn save_config(path: &Path, config: &WarptConfig) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let contents = toml::to_string_pretty(config).map_err(|e| e.to_string())?;
-    fs::write(path, contents).map_err(|e| e.to_string())
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o640)
+            .open(path)
+            .map_err(|e| e.to_string())?;
+        file.write_all(contents.as_bytes())
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(unix))]
+    {
+        fs::write(path, contents).map_err(|e| e.to_string())
+    }
 }
 
 pub fn apply_env_overrides(mut config: WarptConfig) -> WarptConfig {

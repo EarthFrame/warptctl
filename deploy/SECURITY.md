@@ -10,17 +10,17 @@ This document is not legal advice. Consult your security and legal teams regardi
 
 | Model | Node exposure | Primary secrets |
 |-------|---------------|-----------------|
-| **Push-first (default)** | Loopback only; outbound HTTPS ingest | Per-node enrollment tokens, `node_secret`, `AGGREGATOR_API_TOKEN` |
+| **Push-first (default)** | Loopback only; outbound HTTPS ingest | Per-node enrollment tokens, `node_secret`, `AGGREGATOR_ADMIN_TOKEN`, optional `AGGREGATOR_API_TOKEN` |
 | **Legacy pull + tunnel** | Public hostname via Cloudflare + `ALLOWED_IPS` | `TUNNEL_TOKEN`, aggregator egress IP allowlists |
 
 Push-first checklist (before production):
 
 - [ ] Daemon binds **`127.0.0.1`** (or documented docker-bridge policy only)
 - [ ] `mask_hostname = true` in `/etc/warpt/config.toml` when hostnames must not leave the node
-- [ ] `AGGREGATOR_API_TOKEN` set; enrollment tokens issued only via admin API
+- [ ] `AGGREGATOR_ADMIN_TOKEN` set; enrollment tokens issued only via admin API
 - [ ] Enrollment tokens expire (`expires_in_secs`); revoke unused tokens promptly
-- [ ] `node_secret` file permissions **600**, root or dedicated service user
-- [ ] Aggregator **`AGGREGATOR_API_TOKEN`** set if admin API or tray fleet mode is used
+- [ ] `/etc/warpt/config.toml` file permissions **0640**, owned by root:`warpt-power-daemon`
+- [ ] Optional: configure `AGGREGATOR_ADMIN_ALLOWED_IPS` to restrict admin API to private IPs/mesh
 - [ ] HTTPS on aggregator public URL; rate-limit ingest if exposed to open internet
 
 See **[FLEET-ONBOARDING.md](FLEET-ONBOARDING.md)** and **[ACCESS-CONTROL.md](ACCESS-CONTROL.md)** for join/ingest auth. Legacy tunnel items below apply only to **pull** nodes.
@@ -64,7 +64,10 @@ Complete every item before going public.
 
 ### Aggregator
 
-- [ ] **Push fleet:** `AGGREGATOR_API_TOKEN` set; enrollment tokens not committed to git
+- [ ] **Lockdown mode:** block `/api/v1/admin/*` at edge proxy (Nginx) and manage exclusively via server CLI (`warpt-aggregator`)
+- [ ] **Push fleet:** `AGGREGATOR_ADMIN_TOKEN` set; enrollment tokens not committed to git
+- [ ] **Push fleet:** optional `AGGREGATOR_ADMIN_ALLOWED_IPS` set for admin network filtering
+- [ ] **Port standardization:** aggregator on port `8090`; node daemon on `8088`
 - [ ] **Pull fleet (legacy):** `nodes.yaml` uses **stable opaque IDs** (`rack-a-01`), not real hostnames
 - [ ] **Pull fleet:** every node URL in `nodes.yaml` uses **HTTPS** tunnel hostnames
 - [ ] **Pull fleet:** aggregator host egress IP is whitelisted on **all** nodes' `ALLOWED_IPS`
@@ -391,7 +394,9 @@ The per-node API returns power metrics only, but combined with DNS or hostnames 
 | **Push** enrollment tokens | Short TTL in dev OK | Strong random; revoke on leak; optional approval queue |
 | **Pull** `ALLOWED_IPS` | Empty OK on isolated network | **Required** |
 | `POWER_DAEMON_ADDR` | `127.0.0.1:8088` | `127.0.0.1:8088` |
-| `AGGREGATOR_API_TOKEN` | Unset OK | Set for admin + collaborator API |
+| `AGGREGATOR_ADMIN_TOKEN` | Set or local-only | **Required** (enforces brute-force lockout & constant-time check) |
+| `AGGREGATOR_ADMIN_ALLOWED_IPS` | Empty (allow all) | Recommended (tailnet or management subnet only) |
+| `AGGREGATOR_API_TOKEN` | Unset OK | Optional read-only partner token |
 | Public HTTPS edge | Optional locally | Aggregator hostname + TLS |
 | Cloudflare WAF | Optional | **Enabled** on public zones |
 

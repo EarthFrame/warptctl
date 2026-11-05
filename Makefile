@@ -25,7 +25,7 @@ help:
 	@echo "  tray-release       Build warpt-tray release binary"
 	@echo ""
 	@echo "Fleet aggregator (Python):"
-	@echo "  aggregator-dev     Run fleet aggregator locally on port 8000"
+	@echo "  aggregator-dev     Run fleet aggregator locally on port 8090"
 	@echo "  aggregator-test    Run aggregator pytest suite"
 
 build:

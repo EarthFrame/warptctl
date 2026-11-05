@@ -58,6 +58,8 @@ class FleetRegistry:
             nid = reserved_node_id
         else:
             nid = generate_node_id(node_id)
+            if self.db.get_fleet_node(nid) is not None:
+                raise ValueError(f"node_id '{nid}' is already registered")
 
         secret = generate_node_secret()
         interval = push_interval_secs or self.settings.default_push_interval_secs

@@ -137,3 +137,192 @@ def test_admin_patch_fleet_settings(tmp_path):
         meta = (tmp_path / "data" / "meta.json").read_text(encoding="utf-8")
         assert "fleet_settings" in meta
         assert "90" in meta
+
+
+def test_admin_routes_reject_when_no_api_token(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=tmp_path / "nodes.yaml",
+        api_token=None,
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        r = client.get("/api/v1/admin/nodes")
+        assert r.status_code == 401
+        r = client.post("/api/v1/admin/enrollments", json={"label": "unauthed"})
+        assert r.status_code == 401
+
+
+def test_node_hijacking_prevented_with_unreserved_token(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=tmp_path / "nodes.yaml",
+        api_token="admin",
+    )
+    app = create_app(settings)
+    headers = {"Authorization": "Bearer admin"}
+    with TestClient(app) as client:
+        # Node 1 joins with reserved token
+        token1 = _create_enrollment(client, headers, label="victim", reserved_node_id="victim-node")
+        r = client.post("/api/v1/fleet/join", json={"enrollment_token": token1, "node_id": "victim-node"})
+        assert r.status_code == 200
+
+        # Attacker gets a general unreserved enrollment token
+        token2 = _create_enrollment(client, headers, label="generic", reserved_node_id=None)
+
+        # Attacker tries to steal/overwrite victim-node's credentials
+        r = client.post("/api/v1/fleet/join", json={"enrollment_token": token2, "node_id": "victim-node"})
+        assert r.status_code == 401
+        assert "already registered" in r.json()["detail"]
+
+
+def test_admin_role_separation(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=tmp_path / "nodes.yaml",
+        admin_token="super-admin-secret",
+        api_token="read-only-partner-secret",
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        # 1. Partner key cannot access admin endpoints
+        r = client.get(
+            "/api/v1/admin/nodes",
+            headers={"Authorization": "Bearer read-only-partner-secret"},
+        )
+        assert r.status_code == 401
+        assert "Invalid or missing admin token" in r.json()["detail"]
+
+        # 2. Admin key CAN access admin endpoints
+        r = client.get(
+            "/api/v1/admin/nodes",
+            headers={"Authorization": "Bearer super-admin-secret"},
+        )
+        assert r.status_code == 200
+
+        # 3. Both keys can access partner read endpoints
+        r_part1 = client.get(
+            "/api/v1/nodes",
+            headers={"Authorization": "Bearer read-only-partner-secret"},
+        )
+        assert r_part1.status_code == 200
+
+        r_part2 = client.get(
+            "/api/v1/nodes",
+            headers={"Authorization": "Bearer super-admin-secret"},
+        )
+        assert r_part2.status_code == 200
+
+
+def test_admin_lockout_after_repeated_failures(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=tmp_path / "nodes.yaml",
+        admin_token="correct-admin-key",
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        # Record 5 failures from client IP (127.0.0.1)
+        for _ in range(5):
+            r = client.get(
+                "/api/v1/admin/nodes",
+                headers={"Authorization": "Bearer wrong-token"},
+            )
+            assert r.status_code == 401
+
+        # 6th attempt is locked out with HTTP 429
+        r = client.get(
+            "/api/v1/admin/nodes",
+            headers={"Authorization": "Bearer correct-admin-key"},
+        )
+        assert r.status_code == 429
+        assert "Retry-After" in r.headers
+        assert "Too many failed admin authentication attempts" in r.json()["detail"]
+
+
+def test_admin_ip_filtering(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=tmp_path / "nodes.yaml",
+        admin_token="secret",
+        admin_allowed_ips="10.0.0.0/8, 192.168.1.50",
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        # Request from blocked IP
+        r = client.get(
+            "/api/v1/admin/nodes",
+            headers={
+                "Authorization": "Bearer secret",
+                "X-Forwarded-For": "203.0.113.10",
+            },
+        )
+        assert r.status_code == 403
+        assert "Client IP not permitted" in r.json()["detail"]
+
+        # Request from allowed IP
+        r = client.get(
+            "/api/v1/admin/nodes",
+            headers={
+                "Authorization": "Bearer secret",
+                "X-Forwarded-For": "192.168.1.50",
+            },
+        )
+        assert r.status_code == 200
+
+        # Request from allowed subnet (10.0.0.0/8)
+        r = client.get(
+            "/api/v1/admin/nodes",
+            headers={
+                "Authorization": "Bearer secret",
+                "X-Forwarded-For": "10.200.5.1",
+            },
+        )
+        assert r.status_code == 200
+
+
+def test_admin_audit_logging(tmp_path):
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        nodes_config=tmp_path / "nodes.yaml",
+        admin_token="audit-secret",
+    )
+    app = create_app(settings)
+    headers = {
+        "Authorization": "Bearer audit-secret",
+        "X-Forwarded-For": "198.51.100.42",
+    }
+    with TestClient(app) as client:
+        # 1. Issue enrollment
+        r_enr = client.post(
+            "/api/v1/admin/enrollments",
+            json={"label": "audit-node", "max_uses": 2},
+            headers=headers,
+        )
+        assert r_enr.status_code == 200
+        token_id = r_enr.json()["token_id"]
+
+        # 2. Update fleet settings
+        r_fl = client.patch(
+            "/api/v1/admin/fleet",
+            json={"default_push_interval_secs": 45},
+            headers=headers,
+        )
+        assert r_fl.status_code == 200
+
+        # 3. Check audit log endpoint
+        r_aud = client.get("/api/v1/admin/audit", headers=headers)
+        assert r_aud.status_code == 200
+        events = r_aud.json()["audit_events"]
+        assert len(events) >= 2
+
+        actions = [e["action"] for e in events]
+        assert "issue_enrollment" in actions
+        assert "update_fleet_settings" in actions
+
+        issue_ev = next(e for e in events if e["action"] == "issue_enrollment")
+        assert issue_ev["client_ip"] == "198.51.100.42"
+        assert issue_ev["target_id"] == token_id
+        assert issue_ev["status"] == "ok"
+
+

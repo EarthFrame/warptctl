@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
-from aggregator.auth import AuthDep
+from aggregator.auth import AuthDep, get_client_ip
 from aggregator.storage import atomic_write_json, read_json_file
+
+logger = logging.getLogger(__name__)
+audit_logger = logging.getLogger("aggregator.audit")
 
 admin_router = APIRouter(prefix="/api/v1/admin", tags=["admin"], dependencies=[AuthDep])
 
@@ -73,14 +77,35 @@ def admin_update_node(
         )
     if "secret_expires_at" in body.model_dump(exclude_unset=True):
         pm.db.update_fleet_node_secret_expires(node_id, body.secret_expires_at)
+
+    client_ip = get_client_ip(request)
+    details = body.model_dump(exclude_unset=True)
+    pm.db.log_audit_event(
+        client_ip=client_ip,
+        action="update_node",
+        target_id=node_id,
+        details=details,
+    )
+    audit_logger.info("Admin %s updated node %s: %s", client_ip, node_id, details)
+
     return {"status": "ok", "node_id": node_id}
 
 
 @admin_router.post("/nodes/{node_id}/rotate-secret")
 def admin_rotate_node_secret(request: Request, node_id: str) -> dict[str, Any]:
     reg = request.app.state.fleet_registry
+    pm = request.app.state.persistence
     try:
-        return reg.rotate_node_secret(node_id)
+        res = reg.rotate_node_secret(node_id)
+        client_ip = get_client_ip(request)
+        pm.db.log_audit_event(
+            client_ip=client_ip,
+            action="rotate_node_secret",
+            target_id=node_id,
+            details={"node_id": node_id},
+        )
+        audit_logger.info("Admin %s rotated secret for node %s", client_ip, node_id)
+        return res
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
 
@@ -96,12 +121,30 @@ def admin_create_enrollment(
     request: Request, body: EnrollmentCreate
 ) -> dict[str, Any]:
     reg = request.app.state.fleet_registry
-    return reg.create_enrollment(
+    pm = request.app.state.persistence
+    res = reg.create_enrollment(
         body.label,
         body.reserved_node_id,
         body.expires_in_secs,
         body.max_uses,
     )
+    client_ip = get_client_ip(request)
+    details = {
+        "label": body.label,
+        "reserved_node_id": body.reserved_node_id,
+        "expires_in_secs": body.expires_in_secs,
+        "max_uses": body.max_uses,
+    }
+    pm.db.log_audit_event(
+        client_ip=client_ip,
+        action="issue_enrollment",
+        target_id=res["token_id"],
+        details=details,
+    )
+    audit_logger.info(
+        "Admin %s issued enrollment token %s (%s)", client_ip, res["token_id"], details
+    )
+    return res
 
 
 @admin_router.delete("/enrollments/{token_id}")
@@ -109,6 +152,15 @@ def admin_revoke_enrollment(request: Request, token_id: str) -> dict[str, Any]:
     pm = request.app.state.persistence
     if not pm.db.revoke_enrollment_token(token_id):
         raise HTTPException(status_code=404, detail="enrollment not found")
+
+    client_ip = get_client_ip(request)
+    pm.db.log_audit_event(
+        client_ip=client_ip,
+        action="revoke_enrollment",
+        target_id=token_id,
+        details={"token_id": token_id},
+    )
+    audit_logger.info("Admin %s revoked enrollment token %s", client_ip, token_id)
     return {"status": "ok", "token_id": token_id}
 
 
@@ -142,4 +194,22 @@ def admin_patch_fleet_settings(
     fleet_meta = meta.setdefault("fleet_settings", {})
     fleet_meta.update(updates)
     atomic_write_json(pm.paths["meta"], meta)
+
+    client_ip = get_client_ip(request)
+    pm.db.log_audit_event(
+        client_ip=client_ip,
+        action="update_fleet_settings",
+        target_id=None,
+        details=updates,
+    )
+    audit_logger.info("Admin %s updated fleet settings: %s", client_ip, updates)
+
     return admin_get_fleet_settings(request)
+
+
+@admin_router.get("/audit")
+def admin_get_audit_events(
+    request: Request, limit: int = Query(default=100, ge=1, le=1000)
+) -> dict[str, Any]:
+    pm = request.app.state.persistence
+    return {"audit_events": pm.db.get_audit_events(limit=limit)}

@@ -16,11 +16,11 @@ Push nodes **do not** run Docker, `cloudflared`, or `daemon-edge` on the compute
 ```sh
 cd deploy/aggregator
 cp .env.example .env
-# AGGREGATOR_API_TOKEN=…   issue enrollment tokens via admin API
+# AGGREGATOR_ADMIN_TOKEN=…   issue enrollment tokens via admin API
 ./run-local.sh
 ```
 
-Dashboard at `http://127.0.0.1:8000/`. Put TLS/reverse proxy in front for production (Caddy, nginx, or `docker compose` with cloudflared only).
+Dashboard at `http://127.0.0.1:8090/`. Put TLS/reverse proxy in front for production (Caddy, nginx, or `docker compose` with cloudflared only).
 
 **Operator (Docker stack — nginx + optional Cloudflare):**
 

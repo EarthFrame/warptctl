@@ -40,9 +40,10 @@ if [ "$1" = "configure" ]; then
         cat <<'EOF' > "${CONFIG_DIR}/aggregator.env"
 # Warpt Aggregator Configuration
 AGGREGATOR_HOST=0.0.0.0
-AGGREGATOR_PORT=8000
+AGGREGATOR_PORT=8090
 AGGREGATOR_DATA_DIR=/var/lib/warpt-aggregator
-# AGGREGATOR_API_TOKEN=generate_with_openssl_rand_base64_32
+# AGGREGATOR_ADMIN_TOKEN=generate_with_openssl_rand_base64_32
+# AGGREGATOR_API_TOKEN=optional_readonly_partner_token
 EOF
         chmod 640 "${CONFIG_DIR}/aggregator.env"
         chown root:warpt-aggregator "${CONFIG_DIR}/aggregator.env" 2>/dev/null || true

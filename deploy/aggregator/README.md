@@ -26,7 +26,7 @@ Optional: pull collector ----poll----> tunnel URLs in nodes.yaml
 ```sh
 cd deploy/aggregator
 cp .env.example .env
-# Set AGGREGATOR_API_TOKEN — issue enrollment tokens via admin API / dashboard
+# Set AGGREGATOR_ADMIN_TOKEN — issue enrollment tokens via admin API / dashboard
 ./run-local.sh
 ```
 
@@ -53,7 +53,7 @@ Local development (no Docker):
 cd aggregator
 pip install -e ".[dev]"
 AGGREGATOR_DATA_DIR=/tmp/aggregator-data \
-AGGREGATOR_API_TOKEN=admin \
+AGGREGATOR_ADMIN_TOKEN=admin \
 warpt-aggregator
 ```
 
@@ -94,9 +94,9 @@ Summary:
 - **Push nodes:** daemon on loopback; protect enrollment tokens and `node_secret`; HTTPS to aggregator
 - **Legacy pull:** whitelist aggregator egress on every node's `ALLOWED_IPS` — nodes are not for public scraping
 - Use opaque node IDs; never publish per-node tunnel URLs in public docs
-- Set `AGGREGATOR_API_TOKEN` for admin API and tray fleet mode — see ACCESS-CONTROL.md
+- Set `AGGREGATOR_ADMIN_TOKEN` for admin API (issuing tokens, policy, audits) and optional `AGGREGATOR_API_TOKEN` for tray fleet mode — see ACCESS-CONTROL.md
 - Enable Cloudflare WAF on the aggregator hostname when using a public tunnel edge
-- Protect enrollment tokens, `AGGREGATOR_API_TOKEN`, and `.env`; rotate on leak or staff change
+- Protect enrollment tokens, admin tokens, and `.env`; rotate on leak or staff change
 
 ---
 
@@ -109,15 +109,16 @@ Summary:
 | `GET /api/v1/aggregate/now` | Current fleet watts and per-node status |
 | `GET /api/v1/aggregate/history?granularity=hour&days=7` | Hourly series |
 | `GET /api/v1/aggregate/history?granularity=day&days=365` | Daily series |
-| `POST /api/v1/fleet/join` | Register node (enrollment token) |
+| `POST /api/v1/fleet/join` | Register node (enrollment token; anti-hijack protected) |
 | `POST /api/v1/ingest` | Node push (Bearer node secret) |
 | `GET /api/v1/fleet/config` | Remote policy for daemon |
 | `GET/PATCH /api/v1/admin/fleet` | Fleet defaults (admin token) |
 | `GET/PATCH /api/v1/admin/nodes/{id}` | Approve / revoke / policy / `secret_expires_at` |
 | `POST /api/v1/admin/nodes/{id}/rotate-secret` | New `node_secret` (one-time response) |
 | `GET/POST/DELETE /api/v1/admin/enrollments` | Per-node enrollment tokens (issue / list / revoke) |
+| `GET /api/v1/admin/audit` | Query structured administrative audit log |
 
-Optional auth: set `AGGREGATOR_API_TOKEN` and pass `Authorization: Bearer <token>` on `/api/v1/*`. See **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** for collaborator issuance, rotation, and the public-dashboard caveat.
+Optional auth: set `AGGREGATOR_API_TOKEN` for partner access on `/api/v1/*` or `AGGREGATOR_ADMIN_TOKEN` for admin access. See **[ACCESS-CONTROL.md](../ACCESS-CONTROL.md)** for details.
 
 ## Host migration
 
@@ -149,7 +150,9 @@ pytest -v
 |----------|---------|-------------|
 | `TUNNEL_TOKEN` | — | Cloudflare tunnel run token |
 | `AGGREGATOR_PUBLIC_HOSTNAME` | — | Docs only — tunnel ingress hostname |
-| `AGGREGATOR_API_TOKEN` | — | Optional partner API auth |
+| `AGGREGATOR_ADMIN_TOKEN` | — | Admin API and enrollment management auth |
+| `AGGREGATOR_ADMIN_ALLOWED_IPS` | — | Optional IP/CIDR allowlist for admin endpoints |
+| `AGGREGATOR_API_TOKEN` | — | Optional read-only partner API auth |
 | `AGGREGATOR_LOCAL_DAEMON` | `false` | Poll daemon on this host without nodes.yaml |
 | `AGGREGATOR_LOCAL_DAEMON_URL` | `http://host.docker.internal:8088` | Local daemon base URL |
 | `AGGREGATOR_LOCAL_DAEMON_ID` | `local` | Node id for local daemon |

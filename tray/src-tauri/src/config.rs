@@ -32,7 +32,7 @@ impl Default for AppConfig {
         Self {
             mode: AppMode::Local,
             daemon_url: "http://127.0.0.1:8088".to_string(),
-            aggregator_url: "http://127.0.0.1:8000".to_string(),
+            aggregator_url: "http://127.0.0.1:8090".to_string(),
             aggregator_token: String::new(),
             poll_interval_secs: 2,
             electricity_rate: 0.12,

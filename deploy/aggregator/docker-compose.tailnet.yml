@@ -12,4 +12,4 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       AGGREGATOR_UPSTREAM_HOST: host.docker.internal
-      AGGREGATOR_UPSTREAM_PORT: "8000"
+      AGGREGATOR_UPSTREAM_PORT: "8090"

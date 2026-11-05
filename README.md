@@ -118,22 +118,22 @@ sudo warptctl config set fleet.push_interval_secs 120
 
 ## 2. Fleet Aggregator (`warpt-aggregator`)
 
-The fleet aggregator aggregates outbound telemetry pushed from `warptctl` nodes and serves an embedded **EarthFrame-branded web dashboard** and REST API on port `8000`.
+The fleet aggregator aggregates outbound telemetry pushed from `warptctl` nodes and serves an embedded **EarthFrame-branded web dashboard** and REST API on port `8090`.
 
 ### Run via Docker
 ```sh
 cd aggregator
-cp .env.example .env   # Set AGGREGATOR_API_TOKEN
+cp .env.example .env   # Set AGGREGATOR_ADMIN_TOKEN (and optional AGGREGATOR_API_TOKEN)
 docker compose up -d --build
 ```
-Open **`http://localhost:8000/`** in your browser.
+Open **`http://localhost:8090/`** in your browser.
 
 ### Run via macOS (Homebrew)
 ```sh
 brew install earthframe/tap/warpt-aggregator
 brew services start warpt-aggregator
 ```
-Open **`http://localhost:8000/`**.
+Open **`http://localhost:8090/`**.
 
 <a id="ubuntu--debian-apt-aggregator"></a>
 ### Run via Debian Package (APT)
@@ -141,25 +141,33 @@ For dedicated management/monitoring hosts, install the aggregator service packag
 ```sh
 sudo apt install ./warpt-aggregator_0.2.0-1_all.deb
 ```
-This installs an isolated runtime in `/usr/lib/warpt-aggregator/venv`, sets up `/var/lib/warpt-aggregator`, configures `/etc/warpt/aggregator.env`, and enables `warpt-aggregator.service` on port `8000`.
+This installs an isolated runtime in `/usr/lib/warpt-aggregator/venv`, sets up `/var/lib/warpt-aggregator`, configures `/etc/warpt/aggregator.env`, and enables `warpt-aggregator.service` on port `8090`.
 
 ### Run Locally (Native Python)
 ```sh
 make aggregator-dev
 ```
-Open **`http://localhost:8000/`**.
+Open **`http://localhost:8090/`**.
 
 ### Database Storage
 - **Default (Embedded SQLite):** Stores rollups and telemetry at `/data/warpt.db`. Zero configuration needed for offline LAN or single-host deployments.
 - **Enterprise (PostgreSQL / TimescaleDB):** Set `AGGREGATOR_DATABASE_URL=postgresql://user:pass@host:5432/warpt` for enterprise clusters and horizontal scaling.
 
 ### Enrolling Compute Nodes
-1. Open the dashboard at `http://host:8000/` and navigate to **Add node** (paste your `AGGREGATOR_API_TOKEN` in the bar).
-2. Click **Issue enrollment token** (returns a single-use token `we_...`).
-3. Run on the compute node:
-   ```sh
-   sudo warptctl join --aggregator "https://host:8000" --token "we_..."
-   ```
+- **Option A (Local Server CLI - Recommended for Zero-Network Admin):**
+  ```sh
+  warpt-aggregator enrollment issue --label "lab-gpu-01"
+  # Or via Docker:
+  docker compose exec aggregator warpt-aggregator enrollment issue --label "lab-gpu-01"
+  ```
+- **Option B (Web Dashboard):**
+  1. Open the dashboard at `http://host:8090/` and navigate to **Add node** (paste `AGGREGATOR_ADMIN_TOKEN` in the bar).
+  2. Click **Issue enrollment token** (returns a single-use token `we_...`).
+
+On the compute node, run the generated join command:
+```sh
+sudo warptctl join --aggregator "https://host:8090" --token "we_..."
+```
 The node appears on the dashboard within one push interval.
 
 ---

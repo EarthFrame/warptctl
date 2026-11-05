@@ -74,20 +74,21 @@ Centralized collection and visualization for many machines across diverse platfo
 
 - **Push (default):** Each node POSTs metrics on a configurable interval with Bearer `node_secret` after join. No inbound ports on compute nodes.
 - **Pull (optional):** Aggregator polls each node's `/public/v1/warpt/power/metrics`. Requires reachable HTTPS URLs (typically tunnel + `ALLOWED_IPS`).
-- **Security:** Per-node enrollment tokens for registration; per-node secrets for ingest; `AGGREGATOR_API_TOKEN` for admin. Hostname masking via daemon config.
+- **Security:** Per-node enrollment tokens for registration; per-node secrets for ingest; `AGGREGATOR_ADMIN_TOKEN` for admin; optional `AGGREGATOR_API_TOKEN` for read-only telemetry. Hostname masking via daemon config.
 
 ### 3.2 Data Storage & Metrics
 
-The aggregator maintains real-time fleet totals, hourly/daily rollups in SQLite/PostgreSQL, and operational state. See [`aggregator/README.md`](../aggregator/README.md).
+The aggregator maintains real-time fleet totals, hourly/daily rollups in SQLite/PostgreSQL, audit events, and operational state. See [`aggregator/README.md`](../aggregator/README.md).
 
 ### 3.3 Aggregator API (implemented)
 
 - `GET /api/v1/aggregate/now` — current total watts and per-node status
 - `GET /api/v1/aggregate/history` — hourly/daily series
-- `POST /api/v1/fleet/join` — register node with enrollment token
+- `POST /api/v1/fleet/join` — register node with enrollment token (anti-hijack enforced)
 - `POST /api/v1/ingest` — node push payload
 - `GET /api/v1/fleet/config` — remote policy for daemon
 - `GET/PATCH /api/v1/admin/*` — fleet defaults and per-node policy (Bearer admin token)
+- `GET /api/v1/admin/audit` — query structured administrative audit log
 
 Dashboard UI: EarthFrame-branded HTML at `/` with Nodes, Fleet settings, and legacy pull documentation tabs.
 

@@ -50,7 +50,14 @@ sudo make install-linux-service   # on Linux systemd hosts
 ```sh
 warptctl status
 ```
-Prints live wattage, cumulative energy consumed since daemon boot, and active hardware readers.
+Prints live wattage, cumulative energy consumed, last counter reset timestamp, and active hardware readers:
+```
+Host:             framework-1
+Power draw:       148.50 W
+Energy consumed:  0.000509 kWh (1832.49 J)
+Last reset:       2026-11-04 12:00:00 UTC (4h 38m ago)
+Active sources:   amdgpu, ram_estimate
+```
 
 #### Measure Command / Workflow Energy (`powermeasure`)
 Wrap any command, Nextflow pipeline, or training run:

@@ -3,9 +3,9 @@
 The workflow setup mirrors the unified pipeline architecture in `mar`:
 
 ```
-test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
-  └──► dist (Linux x86_64, Linux ARM64 gnu, macOS arm64/amd64, Windows amd64)
-        └──► integration-test (against Linux x86_64 release binary)
+test (Ubuntu 22.04 / Ubuntu 24.04 / Ubuntu 26.04)
+  └──► dist (Linux x86_64, Linux ARM64 gnu, Windows amd64)
+        └──► integration-test (Ubuntu 22.04 / Ubuntu 24.04 / Ubuntu 26.04)
               └──► release (v* tag pushes only)
 ```
 
@@ -19,24 +19,22 @@ test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
 ## Pipeline Design
 
 1. **Test Matrix (`test`)**:
-   - Runs unit tests and Python test suites across `ubuntu-22.04`, `ubuntu-24.04`, and `macos-latest`.
+   - Runs unit tests and Python test suites across `ubuntu-22.04`, `ubuntu-24.04`, and `ubuntu-26.04`.
    - Checks code formatting (`rustfmt`) and lints (`clippy -D warnings`).
-   - Uses `fail-fast: true` to prevent resource waste if unit tests fail.
+   - Uses `fail-fast: false` to ensure test visibility across all OS versions.
 
 2. **Distribution Matrix (`dist`)**:
    - Only runs after all test matrix entries succeed.
-   - Builds clean static and native release binaries:
+   - Builds clean release binaries:
      - Linux x86_64 (`warptctl-linux-amd64`)
      - Linux ARM64 gnu via `cross` (`warptctl-linux-arm64`)
-     - macOS ARM64 (`warptctl-macos-arm64`)
-     - macOS Intel x86_64 (`warptctl-macos-amd64`)
      - Windows x86_64 MSVC (`warptctl-windows-amd64.exe`)
    - Packages Debian package (`.deb`) and generates CycloneDX 1.5 & SPDX 2.3 SBOMs.
    - Maintains compatibility copies/symlinks for `powermeasure`.
 
 3. **Integration Test Gate (`integration-test`)**:
    - Downloads the compiled `warptctl-linux-amd64` artifact.
-   - Bootstraps the daemon in mock test mode and runs the full test suite (`tests/integration_test.sh`).
+   - Bootstraps the daemon in mock test mode and runs the full test suite (`tests/integration_test.sh`) across `ubuntu-22.04`, `ubuntu-24.04`, and `ubuntu-26.04`.
    - Ensures only verified binaries can be published to releases.
 
 4. **Release (`release`)**:

@@ -41,11 +41,11 @@ cd tests
 
 ### Environment Variables
 
-- `POWER_DAEMON_ADDR` - Address of the running daemon (default: `127.0.0.1:8080`)
+- `POWER_DAEMON_ADDR` - Address of the running daemon (default: `127.0.0.1:8088`)
 
 Example:
 ```bash
-POWER_DAEMON_ADDR=192.168.1.10:8080 ./integration_test.sh
+POWER_DAEMON_ADDR=192.168.1.10:8088 ./integration_test.sh
 ```
 
 ## What Tests Cover

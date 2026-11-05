@@ -233,7 +233,7 @@ def generate_spdx_json(
         "creationInfo": {
             "created": now_iso,
             "creators": [
-                "Tool: warpt-sbom-generator-0.2.0",
+                f"Tool: warpt-sbom-generator-{version}",
                 "Organization: EarthFrame Corporation",
             ],
         },
@@ -278,7 +278,7 @@ def generate_cyclonedx_json(
                 {
                     "vendor": "EarthFrame Corporation",
                     "name": "warpt-sbom-generator",
-                    "version": "0.2.0",
+                    "version": version,
                 }
             ],
             "component": {
@@ -296,12 +296,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate SPDX 2.3 and CycloneDX 1.5 SBOM files")
     parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parent.parent), help="Repository root path")
     parser.add_argument("--out-dir", default="dist", help="Output directory for SBOM files")
-    parser.add_argument("--version", default="0.2.0", help="Software release version")
+    parser.add_argument("--version", default=None, help="Software release version (defaults to VERSION file)")
     args = parser.parse_args()
 
     root = Path(args.repo_root)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    version = args.version
+    if not version:
+        version_file = root / "VERSION"
+        version = version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else "0.2.0"
 
     cargo_lock = root / "Cargo.lock"
     agg_pyproject = root / "aggregator" / "pyproject.toml"
@@ -328,8 +333,8 @@ def main() -> None:
             deduped_all.append(p)
 
     # Generate Node Binary SBOMs (warptctl)
-    warptctl_spdx = generate_spdx_json("warptctl", args.version, rust_third_party)
-    warptctl_cdx = generate_cyclonedx_json("warptctl", args.version, rust_third_party)
+    warptctl_spdx = generate_spdx_json("warptctl", version, rust_third_party)
+    warptctl_cdx = generate_cyclonedx_json("warptctl", version, rust_third_party)
 
     with open(out_dir / "warptctl.spdx.json", "w", encoding="utf-8") as f:
         json.dump(warptctl_spdx, f, indent=2)
@@ -338,8 +343,8 @@ def main() -> None:
         json.dump(warptctl_cdx, f, indent=2)
 
     # Generate Full Repository SBOMs (warpt-full)
-    full_spdx = generate_spdx_json("warpt-full", args.version, deduped_all)
-    full_cdx = generate_cyclonedx_json("warpt-full", args.version, deduped_all)
+    full_spdx = generate_spdx_json("warpt-full", version, deduped_all)
+    full_cdx = generate_cyclonedx_json("warpt-full", version, deduped_all)
 
     with open(out_dir / "warpt-full.spdx.json", "w", encoding="utf-8") as f:
         json.dump(full_spdx, f, indent=2)

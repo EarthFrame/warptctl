@@ -122,11 +122,11 @@ check_daemon_awake() {
 
     if ! curl -sf --connect-timeout "$TIMEOUT_SECS" "${BASE_URL}/healthz" > /dev/null 2>&1; then
         if [[ -z "${POWER_DAEMON_ADDR:-}" ]]; then
-            local fallback_url="http://127.0.0.1:8088/public/v1/warpt"
+            local fallback_url="http://127.0.0.1:8080/public/v1/warpt"
             if curl -sf --connect-timeout "$TIMEOUT_SECS" "${fallback_url}/healthz" > /dev/null 2>&1; then
-                TEST_ADDR="127.0.0.1:8088"
+                TEST_ADDR="127.0.0.1:8080"
                 BASE_URL="$fallback_url"
-                log_info "Found daemon on fallback port 8088."
+                log_info "Found daemon on fallback port 8080."
                 log_info "Daemon is awake and ready."
                 return 0
             fi

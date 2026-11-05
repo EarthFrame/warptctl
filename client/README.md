@@ -28,7 +28,7 @@ Or with Docker directly:
 ```bash
 docker run --rm \
   -v /usr/local/bin/warptctl:/bin/powermeasure:ro \
-  -e POWER_DAEMON_URL=http://host.docker.internal:8080 \
+  -e POWER_DAEMON_URL=http://host.docker.internal:8088 \
   my-image powermeasure ./run_job.sh
 ```
 
@@ -81,7 +81,7 @@ docker run -e POWER_DAEMON_URL=http://172.17.0.1:8088 my-image \
   powermeasure python training.py
 ```
 
-After [`scripts/install.sh`](../scripts/install.sh), the daemon listens on `127.0.0.1:8080` by default. For Docker Desktop use `http://host.docker.internal:8080`; see [deploy/FLEET-ONBOARDING.md](../deploy/FLEET-ONBOARDING.md).
+After [`scripts/install.sh`](../scripts/install.sh), the daemon listens on `127.0.0.1:8088` by default. For Docker Desktop use `http://host.docker.internal:8088`; see [deploy/FLEET-ONBOARDING.md](../deploy/FLEET-ONBOARDING.md).
 
 It outputs a human-readable summary to `stderr` and a machine-readable JSON object to `stdout`.
 

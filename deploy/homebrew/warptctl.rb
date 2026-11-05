@@ -1,10 +1,10 @@
 class Warptctl < Formula
   desc "Node-level power measurement daemon and CLI for Warpt"
-  homepage "https://github.com/EarthFrame/warpt-daemon"
-  url "https://github.com/EarthFrame/warpt-daemon/archive/refs/tags/v0.2.0.tar.gz"
+  homepage "https://github.com/earthframe/warpt-daemon"
+  url "https://github.com/earthframe/warpt-daemon/archive/refs/tags/v0.2.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
-  head "https://github.com/EarthFrame/warpt-daemon.git", branch: "main"
+  head "https://github.com/earthframe/warpt-daemon.git", branch: "main"
 
   depends_on "rust" => :build
 
@@ -30,6 +30,18 @@ class Warptctl < Formula
         allow_remote_policy = true
       EOS
     end
+  end
+
+  def caveats
+    <<~EOS
+      warptctl measures hardware power consumption on this node.
+
+      To run warptctl as a background service:
+        brew services start warptctl
+
+      To enroll this node into a fleet aggregator:
+        warptctl join --aggregator http://<aggregator-host>:8000 --token <TOKEN>
+    EOS
   end
 
   service do

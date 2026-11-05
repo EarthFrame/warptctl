@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query, Request
 
+from aggregator import __version__
 from aggregator.auth import AuthDep
 from aggregator.config import NodesFile, node_metadata_map
 from aggregator.rollup import load_history
@@ -33,7 +34,7 @@ def readyz(request: Request) -> dict[str, Any]:
 def about() -> dict[str, Any]:
     return {
         "service": "warpt-aggregator",
-        "version": "0.2.0",
+        "version": __version__,
         "vendor": "EarthFrame",
     }
 

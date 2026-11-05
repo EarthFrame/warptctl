@@ -128,6 +128,13 @@ docker compose up -d --build
 ```
 Open **`http://localhost:8000/`** in your browser.
 
+### Run via macOS (Homebrew)
+```sh
+brew install earthframe/tap/warpt-aggregator
+brew services start warpt-aggregator
+```
+Open **`http://localhost:8000/`**.
+
 <a id="ubuntu--debian-apt-aggregator"></a>
 ### Run via Debian Package (APT)
 For dedicated management/monitoring hosts, install the aggregator service package (architecture-independent `all` package, works on both x86_64 and ARM64):

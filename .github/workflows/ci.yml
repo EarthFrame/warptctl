@@ -36,7 +36,7 @@ env:
 # =============================================================================
 # Job Graph:
 #   test (Ubuntu 22.04 / Ubuntu 24.04)
-#       └──► dist (Linux x86_64, Linux ARM64 musl, Windows amd64, optional macOS)
+#       └──► dist (Linux x86_64, Linux ARM64 gnu, Windows amd64, optional macOS)
 #             └──► integration-test (Linux x86_64 release artifact)
 #                   └──► release (v* tag pushes only)
 # =============================================================================
@@ -107,7 +107,7 @@ jobs:
             use-cross: false
             is-windows: false
           - os: ubuntu-22.04
-            target: aarch64-unknown-linux-musl
+            target: aarch64-unknown-linux-gnu
             artifact-name: warptctl-linux-arm64
             use-cross: true
             is-windows: false
@@ -184,7 +184,7 @@ jobs:
           fi
 
       - name: Build Debian packages (.deb) and SBOM
-        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-unknown-linux-musl'
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-unknown-linux-gnu'
         run: |
           VERSION="${GITHUB_REF#refs/tags/v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF" ]; then
@@ -192,7 +192,7 @@ jobs:
           fi
           PKG_VERSION="${VERSION}-1"
 
-          if [ "${{ matrix.target }}" = "aarch64-unknown-linux-musl" ]; then
+          if [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ]; then
             ARCH="arm64"
           else
             ARCH="amd64"

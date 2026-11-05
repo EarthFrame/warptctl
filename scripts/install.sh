@@ -95,7 +95,7 @@ $USE_SUDO ln -sf warptctl "$PREFIX/bin/power-client"
 TMP_CONFIG="$(mktemp)"
 cat >"$TMP_CONFIG" <<EOF
 [daemon]
-addr = "127.0.0.1:8080"
+addr = "127.0.0.1:8088"
 sample_interval_ms = ${SAMPLE_MS}
 mask_hostname = true
 
@@ -153,7 +153,7 @@ Commands available:
   warptctl join         Enroll with a fleet aggregator
   warptctl config       Inspect or update settings
 
-Local REST API: http://127.0.0.1:8080/public/v1/warpt/healthz
+Local REST API: http://127.0.0.1:8088/public/v1/warpt/healthz
 Config file:    ${CONFIG_DIR}/config.toml
 
 Tune settings:

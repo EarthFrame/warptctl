@@ -804,10 +804,7 @@ mod tests {
     fn test_format_utc_timestamp() {
         assert_eq!(format_utc_timestamp(0), "1970-01-01 00:00:00 UTC");
         assert_eq!(format_utc_timestamp(86400), "1970-01-02 00:00:00 UTC");
-        assert_eq!(
-            format_utc_timestamp(1730760000),
-            "2024-11-04 22:40:00 UTC"
-        );
+        assert_eq!(format_utc_timestamp(1730760000), "2024-11-04 22:40:00 UTC");
     }
 
     #[test]

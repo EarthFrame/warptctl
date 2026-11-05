@@ -70,7 +70,7 @@ sbom:
 		cargo cyclonedx -p warptctl --format json --spec-version 1.5 --output-pattern dist/warptctl.cdx.json 2>/dev/null || true; \
 	fi
 	@echo "Generating comprehensive multi-language SBOMs (SPDX 2.3 & CycloneDX 1.5)..."
-	@python3 scripts/generate_sbom.py --out-dir dist
+	@python3 scripts/generate_sbom.py --out-dir dist --version "$(VERSION)"
 	@echo ""
 	@echo "Generated SBOM artifacts in dist/:"
 	@ls -lh dist/*.json 2>/dev/null || true

@@ -16,7 +16,7 @@ Cross-platform menu bar / system tray companion for [warpt-power-daemon](../READ
 
 - [Node.js](https://nodejs.org/) 18+
 - Rust **1.88+** (see [`rust-toolchain.toml`](rust-toolchain.toml); installed automatically via `rustup`)
-- warpt-power-daemon running locally for local mode (default `http://127.0.0.1:8080` after [install.sh](../scripts/install.sh) or `make release`)
+- warpt-power-daemon running locally for local mode (default `http://127.0.0.1:8088` after [install.sh](../scripts/install.sh) or `make release`)
 
 **Linux:** some desktop environments need AppIndicator support:
 
@@ -30,7 +30,7 @@ sudo apt install libayatana-appindicator3-dev
 Start the daemon (from repo root):
 
 ```sh
-POWER_DAEMON_ADDR=127.0.0.1:8080 ./target/release/warpt-power-daemon
+POWER_DAEMON_ADDR=127.0.0.1:8088 ./target/release/warpt-power-daemon
 ```
 
 Run the tray app:
@@ -68,8 +68,8 @@ Artifacts are under `tray/src-tauri/target/release/`.
 
 ```toml
 mode = "local"
-daemon_url = "http://127.0.0.1:8080"
-aggregator_url = "http://127.0.0.1:9000"
+daemon_url = "http://127.0.0.1:8088"
+aggregator_url = "http://127.0.0.1:8000"
 aggregator_token = ""
 poll_interval_secs = 2
 electricity_rate = 0.12

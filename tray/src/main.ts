@@ -196,7 +196,7 @@ function initWizard() {
       mode,
       daemon_url:
         document.querySelector<HTMLInputElement>("#wizard-daemon-url")!.value.trim() ||
-        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8088",
       aggregator_url:
         document.querySelector<HTMLInputElement>("#wizard-aggregator-url")!.value.trim(),
       aggregator_token:

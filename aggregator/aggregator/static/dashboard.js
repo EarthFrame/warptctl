@@ -180,6 +180,7 @@
           <td>${escapeHtml(node.status || "—")}</td>
           <td class="mono">${node.watts != null ? Math.round(node.watts) + " W" : "—"}</td>
           <td class="mono">${formatTime(node.last_seen)}</td>
+          <td class="mono">${formatTime(node.reset_time)}</td>
           <td><input type="number" min="5" data-field="interval" value="${node.desired_push_interval_secs ?? node.push_interval_secs ?? ""}"></td>
           <td>
             <select data-field="payload">
@@ -200,7 +201,7 @@
           approve.textContent = "Approve";
           approve.style.marginLeft = "0.35rem";
           approve.dataset.approve = node.node_id;
-          tr.cells[6].appendChild(approve);
+          tr.cells[tr.cells.length - 1].appendChild(approve);
         }
       }
       tbody.querySelectorAll("[data-save]").forEach((btn) => {

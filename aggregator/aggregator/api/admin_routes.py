@@ -46,6 +46,8 @@ def admin_list_nodes(request: Request) -> dict[str, Any]:
                 "reachable": bool(st.get("reachable", 0)),
                 "watts": st.get("watts"),
                 "last_seen": st.get("last_seen"),
+                "reset_time": st.get("reset_time"),
+                "joules_since_reset": st.get("joules_since_reset"),
             }
         )
     return {"nodes": nodes}

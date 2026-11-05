@@ -64,6 +64,47 @@ async fn fetch_metrics(daemon_url: &str) -> Result<serde_json::Value, Box<dyn st
     Ok(resp)
 }
 
+pub fn format_utc_timestamp(ts: u64) -> String {
+    let seconds_in_day = 86400;
+    let days = (ts / seconds_in_day) as i64;
+    let rem_seconds = (ts % seconds_in_day) as u32;
+
+    let hour = rem_seconds / 3600;
+    let min = (rem_seconds % 3600) / 60;
+    let sec = rem_seconds % 60;
+
+    let z = days + 719468;
+    let era = (if z >= 0 { z } else { z - 146096 }) / 146097;
+    let doe = (z - era * 146097) as u32;
+    let yoe = (doe - doe / 1024 + doe / 1461 - doe / 142441) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+
+    format!("{year:04}-{m:02}-{d:02} {hour:02}:{min:02}:{sec:02} UTC")
+}
+
+pub fn format_duration(seconds: u64) -> String {
+    if seconds < 60 {
+        format!("{seconds}s")
+    } else if seconds < 3600 {
+        let mins = seconds / 60;
+        let secs = seconds % 60;
+        format!("{mins}m {secs}s")
+    } else if seconds < 86400 {
+        let hours = seconds / 3600;
+        let mins = (seconds % 3600) / 60;
+        format!("{hours}h {mins}m")
+    } else {
+        let days = seconds / 86400;
+        let hours = (seconds % 86400) / 3600;
+        format!("{days}d {hours}h")
+    }
+}
+
 pub async fn run_status(
     daemon_url: &str,
     json_output: bool,
@@ -86,6 +127,31 @@ pub async fn run_status(
         .get("hostname")
         .and_then(|v| v.as_str())
         .unwrap_or("unknown");
+
+    let reset_time = body
+        .get("reset_time")
+        .and_then(|v| v.as_u64())
+        .or_else(|| total.get("reset_time").and_then(|v| v.as_u64()))
+        .unwrap_or(0);
+
+    let current_ts = body
+        .get("timestamp")
+        .and_then(|v| v.as_f64())
+        .map(|t| t as u64)
+        .unwrap_or_else(|| {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0)
+        });
+
+    let reset_str = if reset_time > 0 {
+        let utc = format_utc_timestamp(reset_time);
+        let elapsed = current_ts.saturating_sub(reset_time);
+        format!("{utc} ({} ago)", format_duration(elapsed))
+    } else {
+        "unknown".to_string()
+    };
 
     let client = reqwest::Client::new();
     let about_url = format!(
@@ -119,6 +185,7 @@ pub async fn run_status(
     println!("Host:             {hostname}");
     println!("Power draw:       {watts:.2} W");
     println!("Energy consumed:  {kwh:.6} kWh ({joules:.2} J)");
+    println!("Last reset:       {reset_str}");
     println!("Active sources:   {sources}");
     Ok(())
 }
@@ -726,5 +793,28 @@ pub async fn run_power_client_compat() -> Result<(), Box<dyn std::error::Error>>
             run_session_cleanup(days)
         }
         other => Err(format!("Unknown power-client command '{other}'").into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_format_utc_timestamp() {
+        assert_eq!(format_utc_timestamp(0), "1970-01-01 00:00:00 UTC");
+        assert_eq!(format_utc_timestamp(86400), "1970-01-02 00:00:00 UTC");
+        assert_eq!(
+            format_utc_timestamp(1730760000),
+            "2024-11-04 22:40:00 UTC"
+        );
+    }
+
+    #[test]
+    fn test_format_duration() {
+        assert_eq!(format_duration(45), "45s");
+        assert_eq!(format_duration(125), "2m 5s");
+        assert_eq!(format_duration(3665), "1h 1m");
+        assert_eq!(format_duration(90000), "1d 1h");
     }
 }

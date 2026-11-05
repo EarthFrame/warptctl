@@ -57,6 +57,8 @@ def _aggregate_now(request: Request) -> dict[str, Any]:
                     "reachable": bool(status["reachable"]),
                     "watts": status["watts"],
                     "last_seen": status["last_seen"],
+                    "reset_time": status.get("reset_time"),
+                    "joules_since_reset": status.get("joules_since_reset"),
                     "error": status["last_error"],
                 }
             )
@@ -69,6 +71,8 @@ def _aggregate_now(request: Request) -> dict[str, Any]:
                     "reachable": False,
                     "watts": None,
                     "last_seen": None,
+                    "reset_time": None,
+                    "joules_since_reset": None,
                     "error": "not polled yet",
                 }
             )
@@ -85,6 +89,8 @@ def _aggregate_now(request: Request) -> dict[str, Any]:
                 "reachable": bool(status["reachable"]),
                 "watts": status["watts"],
                 "last_seen": status["last_seen"],
+                "reset_time": status.get("reset_time"),
+                "joules_since_reset": status.get("joules_since_reset"),
                 "error": status["last_error"],
             }
         )

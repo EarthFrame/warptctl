@@ -4,7 +4,7 @@ The workflow setup mirrors the unified pipeline architecture in `mar`:
 
 ```
 test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
-  └──► dist (Linux x86_64, Linux ARM64 musl, macOS arm64/amd64, Windows amd64)
+  └──► dist (Linux x86_64, Linux ARM64 gnu, macOS arm64/amd64, Windows amd64)
         └──► integration-test (against Linux x86_64 release binary)
               └──► release (v* tag pushes only)
 ```
@@ -27,7 +27,7 @@ test (Ubuntu 22.04 / Ubuntu 24.04 / macOS)
    - Only runs after all test matrix entries succeed.
    - Builds clean static and native release binaries:
      - Linux x86_64 (`warptctl-linux-amd64`)
-     - Linux ARM64 musl via `cross` (`warptctl-linux-arm64`)
+     - Linux ARM64 gnu via `cross` (`warptctl-linux-arm64`)
      - macOS ARM64 (`warptctl-macos-arm64`)
      - macOS Intel x86_64 (`warptctl-macos-amd64`)
      - Windows x86_64 MSVC (`warptctl-windows-amd64.exe`)

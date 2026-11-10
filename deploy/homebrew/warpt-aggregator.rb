@@ -4,7 +4,7 @@ class WarptAggregator < Formula
   desc "Fleet power telemetry aggregator and dashboard for warptctl"
   homepage "https://github.com/earthframe/warpt-daemon"
   url "https://github.com/earthframe/warpt-daemon/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5"
   license "MIT"
   head "https://github.com/earthframe/warpt-daemon.git", branch: "main"
 

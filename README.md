@@ -1,57 +1,72 @@
-# Warpt Power (`warptctl` + `warpt-aggregator`)
+# `warptctl` and `warpt-aggregator`
 
-Warpt Power provides node-level power measurement and multi-node fleet aggregation. It collects hardware power readings (RAPL, NVML, powermetrics, Tegra, cpufreq) and exposes instantaneous watts, cumulative energy, and profiling metrics through a REST API and a CLI.
+`warptctl` provides node-level power measurement (and, when measurement is not possible, decent estimates) without requiring metered PDUs or specialized data center hardware. It exposes instantaneous wattage, cumulative energy, and workload-level attribution through a REST API and CLI for _almost_ any computing platform.
 
 ---
 
-## 1. Node Toolchain (`warptctl`)
+## Node Agent (`warptctl`)
 
-Compute nodes run a single, native Rust binary: **`warptctl`**. It requires **zero runtime dependencies** (no Python, no Docker, no shell scripts on the node).
+Compute nodes run a single, statically linked Rust binary (`warptctl`) with **zero runtime dependencies**.
 
 ### Installation
 
-#### Quick Install (macOS / Linux)
+#### macOS (Homebrew)
+
+```sh
+brew tap EarthFrame/tap https://github.com/EarthFrame/homebrew-tap
+brew trust earthframe/tap
+brew install warptctl
+brew services start warptctl
+```
+
+#### Ubuntu / Debian (APT)
+
+Add the EarthFrame APT repository and install `warptctl`:
+
+```sh
+curl -fsSL https://apt.earthframe.com/earthframe.asc | sudo gpg --dearmor -o /usr/share/keyrings/earthframe-keyring.gpg
+curl -fsSL https://apt.earthframe.com/earthframe.list | \
+  sed 's#deb https://#deb [signed-by=/usr/share/keyrings/earthframe-keyring.gpg] https://#g' | \
+  sudo tee /etc/apt/sources.list.d/earthframe.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y warptctl
+```
+
+The `warptctl.service` systemd unit is enabled and started automatically.
+
+For offline or air-gapped hosts, install directly from a release `.deb` artifact (`amd64` or `arm64`):
+
+```sh
+sudo apt install ./warptctl_<version>_<arch>.deb
+```
+
+#### Install Script (macOS / Linux)
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/EarthFrame/warpt-daemon/main/scripts/install.sh | bash
 ```
-Downloads the pre-built standalone static binary, installs symlinks for `powermeasure` and `power-client`, and enables the background service.
 
-#### macOS (Homebrew)
-```sh
-brew install earthframe/tap/warptctl
-brew services start warptctl
-```
-The daemon runs in the background automatically.
-
-#### Ubuntu / Debian (APT)
-```sh
-# For compute nodes (client daemon + CLI + measure):
-# x86_64:
-sudo apt install ./warptctl_0.2.0-1_amd64.deb
-# ARM64 (AWS Graviton, Ampere, Raspberry Pi 4/5):
-sudo apt install ./warptctl_0.2.0-1_arm64.deb
-```
-The systemd service (`warptctl.service`) is enabled and started automatically.
-
-For fleet aggregator servers (dashboard + multi-node telemetry backend), see [Fleet Aggregator Debian Package](#ubuntu--debian-apt-aggregator).
+Installs the pre-built static binary, creates `powermeasure` and `power-client` symlinks, and enables the background service.
 
 #### Build from Source
+
 ```sh
 make release
 sudo make install
-sudo make install-linux-service   # on Linux systemd hosts
+sudo make install-linux-service   # Linux systemd hosts only
 ```
 
 ---
 
-### Node CLI Usage
+### CLI Usage
 
-#### Check Status & Sources
+#### Node Status & Active Readers
+
 ```sh
 warptctl status
 ```
-Prints live wattage, cumulative energy consumed, last counter reset timestamp, and active hardware readers:
-```
+
+```text
 Host:             framework-1
 Power draw:       148.50 W
 Energy consumed:  0.000509 kWh (1832.49 J)
@@ -59,15 +74,17 @@ Last reset:       2026-11-04 12:00:00 UTC (4h 38m ago)
 Active sources:   amdgpu, ram_estimate
 ```
 
-#### Measure Command / Workflow Energy (`powermeasure`)
-Wrap any command, Nextflow pipeline, or training run:
+#### Command & Workflow Measurement (`powermeasure`)
+
+Wrap any command, pipeline, or training run to emit a human-readable summary to `stderr` and structured JSON metrics to `stdout`:
+
 ```sh
 warptctl measure -- python train.py
-# Or use the legacy alias (100% backward compatible):
+# Legacy alias (fully compatible):
 powermeasure bwa mem ref.fa reads.fq > aligned.sam
 ```
-Outputs a human-readable energy report to `stderr` and JSON metrics to `stdout`:
-```
+
+```text
 ========================================
 ENERGY REPORT
 ========================================
@@ -81,21 +98,10 @@ Est. Cost:  $0.0001 (at $0.12/kWh)
 ========================================
 ```
 
-#### Track Multi-Step Jobs (`warptctl session`)
-For SLURM job arrays, batch pipelines, or multi-process scripts:
-```sh
-# 1. Start tracking at beginning of job
-warptctl session start my-batch-job
+#### Containerized Workflows (Nextflow / Docker)
 
-# 2. Check running energy anytime without interrupting
-warptctl session status my-batch-job
+Mount the static `warptctl` binary directly into task containers without adding Python or runtime dependencies:
 
-# 3. Finalize and record total energy (prints JSON metrics)
-warptctl session end my-batch-job
-```
-
-#### Zero-Python Nextflow Container Mounting
-`warptctl` compiles into a standalone, statically linked binary. In Nextflow workflows, mount the binary directly into task containers—**no Python required in the container**:
 ```groovy
 process ALIGN {
     container 'quay.io/biocontainers/bwa:0.7.17'
@@ -108,132 +114,69 @@ process ALIGN {
 }
 ```
 
-#### Join a Fleet Aggregator
-One-command registration using an enrollment token from the aggregator:
-```sh
-sudo warptctl join --aggregator "https://power.example.com" --token "we_..."
-```
-Validates the token, writes `/etc/warpt/config.toml`, and reloads telemetry push immediately.
+#### Configuration
 
-#### Inspect & Tune Settings
 ```sh
 warptctl config show
-sudo warptctl config set fleet.push_interval_secs 120
+sudo warptctl config set <key> <value>
 ```
 
 ---
 
-## 2. Fleet Aggregator (`warpt-aggregator`)
+## Desktop Tray App (`warpt-tray`)
 
-The fleet aggregator aggregates outbound telemetry pushed from `warptctl` nodes and serves an embedded **EarthFrame-branded web dashboard** and REST API on port `8090`.
+A lightweight macOS / Linux menu bar application displaying real-time power draw and component breakdowns.
 
-### Run via Docker
 ```sh
-cd aggregator
-cp .env.example .env   # Set AGGREGATOR_ADMIN_TOKEN (and optional AGGREGATOR_API_TOKEN)
-docker compose up -d --build
+make tray-dev      # Run in development mode
+make tray-release  # Build release bundle
 ```
-Open **`http://localhost:8090/`** in your browser.
-
-### Run via macOS (Homebrew)
-```sh
-brew install earthframe/tap/warpt-aggregator
-brew services start warpt-aggregator
-```
-Open **`http://localhost:8090/`**.
-
-<a id="ubuntu--debian-apt-aggregator"></a>
-### Run via Debian Package (APT)
-For dedicated management/monitoring hosts, install the aggregator service package (architecture-independent `all` package, works on both x86_64 and ARM64):
-```sh
-sudo apt install ./warpt-aggregator_0.2.0-1_all.deb
-```
-This installs an isolated runtime in `/usr/lib/warpt-aggregator/venv`, sets up `/var/lib/warpt-aggregator`, configures `/etc/warpt/aggregator.env`, and enables `warpt-aggregator.service` on port `8090`.
-
-### Run Locally (Native Python)
-```sh
-make aggregator-dev
-```
-Open **`http://localhost:8090/`**.
-
-### Database Storage
-- **Default (Embedded SQLite):** Stores rollups and telemetry at `/data/warpt.db`. Zero configuration needed for offline LAN or single-host deployments.
-- **Enterprise (PostgreSQL / TimescaleDB):** Set `AGGREGATOR_DATABASE_URL=postgresql://user:pass@host:5432/warpt` for enterprise clusters and horizontal scaling.
-
-### Enrolling Compute Nodes
-- **Option A (Local Server CLI - Recommended for Zero-Network Admin):**
-  ```sh
-  warpt-aggregator enrollment issue --label "lab-gpu-01"
-  # Or via Docker:
-  docker compose exec aggregator warpt-aggregator enrollment issue --label "lab-gpu-01"
-  ```
-- **Option B (Web Dashboard):**
-  1. Open the dashboard at `http://host:8090/` and navigate to **Add node** (paste `AGGREGATOR_ADMIN_TOKEN` in the bar).
-  2. Click **Issue enrollment token** (returns a single-use token `we_...`).
-
-On the compute node, run the generated join command:
-```sh
-sudo warptctl join --aggregator "https://host:8090" --token "we_..."
-```
-The node appears on the dashboard within one push interval.
 
 ---
 
-## 3. Desktop Tray App (`warpt-tray`)
+## Repository Structure
 
-A lightweight macOS / Linux menu bar app displays real-time watts and component breakdowns.
-
-```sh
-make tray-dev      # run in development mode
-make tray-release  # compile release bundle
-```
-Supports both **Local mode** (polls local `warptctl` daemon) and **Fleet mode** (polls fleet aggregator).
-
----
-
-## 4. Repository Structure
-
-```
-├── warptctl/          # Rust crate: daemon, measure CLI, join, config
-├── aggregator/        # Python FastAPI aggregator, SQL persistence, EarthFrame web UI
+```text
+├── warptctl/          # Rust crate: daemon, measure CLI, fleet join, config
+├── aggregator/        # Python FastAPI aggregator, persistence, web UI
 ├── client/            # Python measurement library & wrapper (powermeasure, power-client)
 ├── tray/              # Desktop Tauri tray application
 ├── design/            # EarthFrame brand design tokens, fonts, and assets
-├── deploy/            # Systemd units, Homebrew formula, and production deployment docs
+├── deploy/            # Systemd units, Homebrew formulas, and deployment guides
 ├── tests/             # End-to-end integration test suites
-└── Makefile           # Top-level build targets
+└── Makefile           # Top-level build and packaging targets
 ```
 
 ---
 
-## 5. Development & Testing
+## Development & Testing
 
 ```sh
 make test              # Run Rust unit tests
 make aggregator-test   # Run Python aggregator test suite
 make test-integration  # Run integration tests against a running daemon
-make lint              # Check code formatting & clippy
-make deb-warptctl      # Package node client deb (dist/warptctl_*.deb)
-make deb-aggregator    # Package aggregator deb (dist/warpt-aggregator_*.deb)
-make deb               # Package all deb artifacts
+make lint              # Check formatting and clippy lints
+make deb-warptctl      # Build node agent .deb (dist/warptctl_*.deb)
+make deb-aggregator    # Build aggregator .deb (dist/warpt-aggregator_*.deb)
+make deb               # Build all .deb packages
 make sbom              # Generate SPDX 2.3 & CycloneDX 1.5 SBOMs in dist/
 ```
 
 ---
 
-## 6. Software Bill of Materials (SBOM)
+## Security & Compliance (SBOM)
 
-For enterprise security compliance and vulnerability scanning (Trivy, Grype, Snyk, Dependency-Track):
+Generate standardized, machine-readable Software Bills of Materials under `dist/` for vulnerability scanning (Trivy, Grype, Snyk, Dependency-Track):
 
 ```sh
 make sbom
 ```
-Generates standardized, machine-readable manifests under `dist/`:
-- **`dist/warptctl.cdx.json`**: CycloneDX 1.5 JSON (OWASP) for the node binary
-- **`dist/warptctl.spdx.json`**: SPDX 2.3 JSON (ISO/IEC 5962:2021)
-- **`dist/warpt-full.cdx.json`**: CycloneDX 1.5 JSON covering all workspace components
-- **`dist/warpt-full.spdx.json`**: SPDX 2.3 JSON covering all workspace components
 
-Pre-built SBOM manifests and checksums (`SHA256SUMS`) are published with every GitHub release.
+- `dist/warptctl.cdx.json` / `dist/warptctl.spdx.json` — CycloneDX 1.5 and SPDX 2.3 manifests for `warptctl`
+- `dist/warpt-full.cdx.json` / `dist/warpt-full.spdx.json` — CycloneDX 1.5 and SPDX 2.3 manifests for the full workspace
+
+Pre-built SBOMs and `SHA256SUMS` checksums are published with every GitHub release.
+
+---
 
 License: [MIT](LICENSE) · EarthFrame Corporation

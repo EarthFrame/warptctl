@@ -17,25 +17,48 @@ Compute nodes (warptctl) --- Outbound HTTPS Ingest ---> Aggregator (:8090)
 
 ---
 
-## Quick Start
+## Installation & Deployment
 
-### 1. Run with Docker (Recommended)
+For node agent (`warptctl`) installation via Homebrew or APT, see the [main README](../README.md).
+
+### Docker Compose (Recommended)
 
 ```sh
 cd aggregator
 cp .env.example .env
-# Set AGGREGATOR_ADMIN_TOKEN in .env (for issuing node enrollment tokens & fleet admin)
+# Set AGGREGATOR_ADMIN_TOKEN in .env (used for issuing enrollment tokens and fleet admin)
 docker compose up -d --build
 ```
-Open **`http://localhost:8090/`** in your browser.
 
-### 2. Run Locally (Native Python)
+Open `http://localhost:8090/` in your browser.
 
-From the repo root:
+### macOS (Homebrew)
+
+```sh
+brew tap EarthFrame/tap https://github.com/EarthFrame/homebrew-tap
+brew trust earthframe/tap
+brew install warpt-aggregator
+brew services start warpt-aggregator
+```
+
+### Ubuntu / Debian (APT)
+
+The architecture-independent (`all`) package installs an isolated runtime in `/usr/lib/warpt-aggregator/venv`, initializes `/var/lib/warpt-aggregator` and `/etc/warpt/aggregator.env`, and enables `warpt-aggregator.service` on port `8090`:
+
+```sh
+sudo apt install ./warpt-aggregator_<version>_all.deb
+```
+
+### Local Development (Native Python)
+
+From the repository root:
+
 ```sh
 make aggregator-dev
 ```
+
 Or from this directory:
+
 ```sh
 pip install -e ".[dev]"
 AGGREGATOR_ADMIN_TOKEN=your-admin-token warpt-aggregator
@@ -55,7 +78,7 @@ AGGREGATOR_ADMIN_TOKEN=your-admin-token warpt-aggregator
 ## Database Configuration
 
 - **Embedded SQLite (Default):**
-  Uses `sqlite:////data/warpt.db`. Zero setup, stores live fleet status, audit events, and rollups (`hourly_rollups`, `daily_rollups`).
+  Uses `/data/aggregator.db` (`AGGREGATOR_DATA_DIR/aggregator.db`). Zero setup, stores live fleet status, audit events, and rollups (`hourly_rollups`, `daily_rollups`).
 - **PostgreSQL / TimescaleDB (Enterprise):**
   Set `AGGREGATOR_DATABASE_URL=postgresql://user:password@hostname:5432/warpt` for high-throughput enterprise clusters and horizontal scaling behind an ALB/ingress.
 
@@ -119,9 +142,10 @@ warpt-aggregator audit --limit 50
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
 | `/` | `GET` | Optional | EarthFrame web dashboard |
-| `/api/v1/healthz` | `GET` | None | Service liveness probe |
-| `/api/v1/readyz` | `GET` | None | Service readiness probe (database connected) |
-| `/api/v1/about` | `GET` | None | Service version and vendor metadata |
+| `/api/v1/public/healthz` | `GET` | None | Public service liveness probe |
+| `/api/v1/healthz` | `GET` | Optional Bearer | Service liveness probe |
+| `/api/v1/readyz` | `GET` | Optional Bearer | Service readiness probe (database connected) |
+| `/api/v1/about` | `GET` | Optional Bearer | Service version and vendor metadata |
 | `/api/v1/public/aggregate/now` | `GET` | None | Instantaneous fleet power & node list (dashboard) |
 | `/api/v1/public/aggregate/history` | `GET` | None | Hourly and daily power series (dashboard) |
 | `/api/v1/aggregate/now` | `GET` | Optional Bearer | Partner API: instantaneous fleet power & node list |
@@ -129,7 +153,8 @@ warpt-aggregator audit --limit 50
 | `/api/v1/fleet/join` | `POST` | None | One-time join with enrollment token |
 | `/api/v1/ingest` | `POST` | Bearer (node secret) | Outbound telemetry push from nodes |
 | `/api/v1/fleet/config` | `GET` | Bearer (node secret) | Dynamic push policy and heartbeat |
-| `/api/v1/admin/enrollments` | `GET` / `POST` / `DELETE` | Bearer (admin token) | Issue, list, and revoke enrollment tokens |
+| `/api/v1/admin/enrollments` | `GET` / `POST` | Bearer (admin token) | List and issue enrollment tokens |
+| `/api/v1/admin/enrollments/{token_id}` | `DELETE` | Bearer (admin token) | Revoke an enrollment token |
 | `/api/v1/admin/nodes` | `GET` | Bearer (admin token) | List fleet nodes with status & configuration |
 | `/api/v1/admin/nodes/{id}` | `PATCH` | Bearer (admin token) | Approve, revoke, or change push policy |
 | `/api/v1/admin/nodes/{id}/rotate-secret` | `POST` | Bearer (admin token) | Rotate node push secret |

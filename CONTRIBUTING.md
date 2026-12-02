@@ -1,14 +1,15 @@
 # Contributing to Warpt Power
 
-## Development environment
+## Development Environment
 
 **Requirements:**
 
-- Rust (stable), including `rustfmt` and `clippy`
-- Python 3.10 or later
-- `curl` and `jq` (integration tests)
+- Rust (stable) with `rustfmt` and `clippy`
+- Python 3.10 or later (CI runs Python 3.12)
+- `curl`, `jq`, and `bc` (for integration tests)
+- Node.js / npm (only required for `warpt-tray`)
 
-Clone the repository and install hooks:
+Clone the repository and install development dependencies and Git hooks:
 
 ```sh
 git clone https://github.com/EarthFrame/warpt-daemon.git
@@ -18,28 +19,34 @@ pre-commit install
 pre-commit install --hook-type commit-msg
 ```
 
-The `commit-msg` hook strips `Co-authored-by: Cursor <cursoragent@cursor.com>` if Cursor Agent adds it when creating commits. You can also disable **Cursor Settings → Agents → Attribution → Commit Attribution**.
+The `commit-msg` hook strips `Co-authored-by: Cursor <cursoragent@cursor.com>` if added automatically. You can also disable **Cursor Settings → Agents → Attribution → Commit Attribution**.
 
-## Running tests
+## Running Checks & Tests
 
-The CI pipeline runs the following on every pull request:
+CI runs the following checks on every pull request:
 
 ```sh
-make fmt
-make lint
-make test
-make test-python
-make aggregator-test
+make fmt               # Format Rust code (CI runs: cargo fmt --all -- --check)
+make lint              # Clippy lints (-D warnings)
+make test              # Rust unit tests (warptctl)
+make test-python       # Python client syntax check
+make aggregator-test   # Aggregator pytest suite
 ```
 
-Integration tests require a running daemon instance:
+### Integration Tests
+
+Integration tests require a running `warptctl` daemon in test mode:
 
 ```sh
 POWER_DAEMON_TEST_MODE=true cargo run -p warptctl -- daemon &
 make test-integration
 ```
 
-Aggregator service tests (join, ingest, SQL rollups, admin fleet API):
+You can also run all unit, integration, and aggregator tests together with `make test-all` (while the test daemon is running).
+
+### Aggregator Tests
+
+To run the aggregator test suite directly:
 
 ```sh
 cd aggregator
@@ -47,29 +54,32 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-See [deploy/FLEET-INTEGRATION.md](deploy/FLEET-INTEGRATION.md) for manual end-to-end checks.
+See [`aggregator/README.md`](aggregator/README.md) for aggregator setup and [`deploy/FLEET-INTEGRATION.md`](deploy/FLEET-INTEGRATION.md) for manual end-to-end fleet checks.
 
-To run all pre-commit hooks:
+### Pre-Commit Hooks
+
+Run all configured hooks across the repository:
 
 ```sh
 pre-commit run --all-files
 ```
 
-## Submitting changes
+## Submitting Changes
 
 1. Fork the repository and create a feature branch from `main`.
-2. Limit each pull request to a single logical change.
-3. Ensure `make fmt`, `make lint`, `make test`, and `make aggregator-test` pass before opening the PR.
-4. Update documentation for any user-visible change.
-5. Describe the motivation and approach in the pull request body.
+2. Keep each pull request focused on a single logical change.
+3. Verify `make fmt`, `make lint`, `make test`, and `make aggregator-test` pass before opening a PR.
+4. Update documentation for any user-visible changes.
+5. Describe the motivation and approach in the pull request description.
 
 ## Releases
 
-Release binaries and compliance artifacts are produced when a maintainer pushes a version tag (for example, `v0.2.0`). See [`.github/workflows/README.md`](.github/workflows/README.md) for details. Releases automatically include:
-- Cross-platform release binaries and `.deb` packages
-- Cryptographic checksums (`SHA256SUMS`)
-- Machine-readable Software Bill of Materials in **SPDX 2.3** and **CycloneDX 1.5** formats (generated via `make sbom`)
+Release artifacts are built automatically when a maintainer pushes a version tag (e.g., `v0.2.0`). See [`.github/workflows/README.md`](.github/workflows/README.md) for details. Releases include:
 
-## Reporting issues
+- Cross-platform binaries and `.deb` packages (`make deb`)
+- Cryptographic checksums (`SHA256SUMS.txt`)
+- Machine-readable SBOMs in **SPDX 2.3** and **CycloneDX 1.5** formats (`make sbom`)
+
+## Reporting Issues
 
 Open a [GitHub issue](https://github.com/EarthFrame/warpt-daemon/issues) for bug reports, feature requests, or design questions.

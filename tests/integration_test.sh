@@ -476,17 +476,6 @@ test_warptctl_cli() {
     local measure_out
     measure_out=$("$warptctl_bin" --daemon-url "$daemon_url" measure --json -- echo "hello")
     assert_contains "$measure_out" "kilowatt_hours" "warptctl measure output contains kilowatt_hours"
-
-    # Test session workflow
-    local session_id="test-integ-$$"
-    "$warptctl_bin" --daemon-url "$daemon_url" session start "$session_id" >/dev/null
-    local sess_status
-    sess_status=$("$warptctl_bin" --daemon-url "$daemon_url" session status "$session_id" --json)
-    assert_contains "$sess_status" "running_seconds" "warptctl session status contains running_seconds"
-
-    local sess_end
-    sess_end=$("$warptctl_bin" --daemon-url "$daemon_url" session end "$session_id" --json)
-    assert_contains "$sess_end" "joules" "warptctl session end contains joules"
 }
 
 # Print test summary

@@ -15,14 +15,6 @@ path = "src/lib.rs"
 name = "warptctl"
 path = "src/main.rs"
 
-[[bin]]
-name = "warpt-power-daemon"
-path = "src/bin/daemon_compat.rs"
-
-[[bin]]
-name = "powermeasure"
-path = "src/bin/measure_compat.rs"
-
 [dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "process"] }
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "http2", "json", "matched-path"] }

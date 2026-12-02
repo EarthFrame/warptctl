@@ -1,4 +1,4 @@
-.PHONY: help build release release-static release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service tray-dev tray-release deb deb-warptctl deb-aggregator bump-version aggregator-dev aggregator-test sbom
+.PHONY: help build release release-static release-no-gpu test test-integration test-all lint fmt clean run pre-commit install install-bin install-linux-service uninstall uninstall-bin uninstall-linux-service deb deb-warptctl deb-aggregator bump-version aggregator-dev aggregator-test sbom
 
 help:
 	@echo "Usage: make <target>"
@@ -19,10 +19,6 @@ help:
 	@echo "  test-integration   Run integration tests (requires running daemon)"
 	@echo "  lint               Clippy check"
 	@echo "  fmt                rustfmt"
-	@echo ""
-	@echo "Tray companion (Desktop):"
-	@echo "  tray-dev           Run warpt-tray menu bar app (development)"
-	@echo "  tray-release       Build warpt-tray release binary"
 	@echo ""
 	@echo "Fleet aggregator (Python):"
 	@echo "  aggregator-dev     Run fleet aggregator locally on port 8090"
@@ -47,12 +43,6 @@ test-integration:
 	@echo "Running integration tests against a running daemon..."
 	@echo "Default: 127.0.0.1:8088 (override with POWER_DAEMON_ADDR)"
 	cd tests && ./integration_test.sh
-
-test-python:
-	@echo "Testing Python client..."
-	cd client && python3 -m py_compile power_client.py
-	@echo "Python client syntax OK"
-	@echo "Run 'pip install -e client/' to install"
 
 aggregator-dev:
 	cd aggregator && pip install -e ".[dev]" && warpt-aggregator
@@ -140,12 +130,6 @@ _uninstall-linux-service:
 	rm -f /etc/systemd/system/warptctl.service
 	systemctl daemon-reload
 	id -u warpt-power-daemon >/dev/null 2>&1 && userdel warpt-power-daemon || true
-
-tray-dev:
-	cd tray && npm install && npm run tauri dev
-
-tray-release:
-	cd tray && npm install && npm run tauri build
 
 # Packaging & Versioning
 PROJECT_NAME ?= warptctl

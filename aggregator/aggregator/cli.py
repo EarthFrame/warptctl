@@ -262,7 +262,7 @@ def handle_node_rotate_secret(args: argparse.Namespace) -> int:
     print(f"New Node Secret:  {res['node_secret']}")
     print("-----------------------------------------------------------------")
     print("Update the secret on the node in /etc/warpt/config.toml:")
-    print(f"  sudo warpt-config set fleet.node_secret {res['node_secret']}")
+    print(f"  sudo warptctl config set fleet.node_secret {res['node_secret']}")
     print("=================================================================")
     return 0
 

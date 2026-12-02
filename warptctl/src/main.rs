@@ -57,12 +57,6 @@ enum Commands {
         cmd: Vec<String>,
     },
 
-    /// Track persistent energy measurement sessions across multi-step jobs
-    Session {
-        #[command(subcommand)]
-        action: SessionCommands,
-    },
-
     /// Register this node with a self-hosted fleet aggregator
     Join {
         /// Fleet aggregator base URL (e.g. https://power.example.com)
@@ -88,46 +82,6 @@ enum Commands {
 
         /// Value to assign (when action is 'set')
         val: Option<String>,
-    },
-}
-
-#[derive(Subcommand, Debug)]
-enum SessionCommands {
-    /// Start a persistent energy tracking session
-    Start {
-        /// Unique session identifier (e.g. job-123)
-        session_id: String,
-        /// Output JSON
-        #[arg(long)]
-        json: bool,
-    },
-    /// Query progress of an active session without ending it
-    Status {
-        /// Session identifier
-        session_id: String,
-        /// Output JSON
-        #[arg(long)]
-        json: bool,
-    },
-    /// End a session, compute energy delta and cost, and emit JSON
-    End {
-        /// Session identifier
-        session_id: String,
-        /// Electricity rate in $/kWh (default: 0.12)
-        #[arg(long, default_value = "0.12")]
-        rate: f64,
-        /// Keep checkpoint file after ending session
-        #[arg(long)]
-        keep: bool,
-        /// Output JSON
-        #[arg(long)]
-        json: bool,
-    },
-    /// Clean up old session checkpoints
-    Cleanup {
-        /// Delete checkpoints older than N days (default: all)
-        #[arg(long)]
-        days: Option<u64>,
     },
 }
 
@@ -173,21 +127,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let code = client::run_measure(&default_daemon_url, rate, json, &cmd).await?;
             process::exit(code);
         }
-        Some(Commands::Session { action }) => match action {
-            SessionCommands::Start { session_id, json } => {
-                client::run_session_start(&default_daemon_url, &session_id, json).await
-            }
-            SessionCommands::Status { session_id, json } => {
-                client::run_session_status(&default_daemon_url, &session_id, json).await
-            }
-            SessionCommands::End {
-                session_id,
-                rate,
-                keep,
-                json,
-            } => client::run_session_end(&default_daemon_url, &session_id, rate, keep, json).await,
-            SessionCommands::Cleanup { days } => client::run_session_cleanup(days),
-        },
         Some(Commands::Join {
             aggregator,
             token,
@@ -209,7 +148,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("Daemon not reachable at {}.", default_daemon_url);
                 println!("  Run daemon:     warptctl daemon");
                 println!("  Measure job:    warptctl measure -- <cmd...>");
-                println!("  Track session:  warptctl session start <id>");
                 println!("  Join fleet:     warptctl join --aggregator <URL> --token <TOKEN>");
                 println!("  Help:           warptctl --help");
             }

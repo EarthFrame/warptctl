@@ -20,3 +20,5 @@ warptctl-*/
 warpt-power-daemon-*/
 warpt-aggregator-*/
 *.deb
+# Archived legacy files
+old/

@@ -123,26 +123,13 @@ sudo warptctl config set <key> <value>
 
 ---
 
-## Desktop Tray App (`warpt-tray`)
-
-A lightweight macOS / Linux menu bar application displaying real-time power draw and component breakdowns.
-
-```sh
-make tray-dev      # Run in development mode
-make tray-release  # Build release bundle
-```
-
----
-
 ## Repository Structure
 
 ```text
 ├── warptctl/          # Rust crate: daemon, measure CLI, fleet join, config
 ├── aggregator/        # Python FastAPI aggregator, persistence, web UI
-├── client/            # Python measurement library & wrapper (powermeasure, power-client)
-├── tray/              # Desktop Tauri tray application
-├── design/            # EarthFrame brand design tokens, fonts, and assets
-├── deploy/            # Systemd units, Homebrew formulas, and deployment guides
+├── debian/            # Debian packaging scripts and systemd units
+├── deploy/            # Systemd unit and Homebrew formulas
 ├── tests/             # End-to-end integration test suites
 └── Makefile           # Top-level build and packaging targets
 ```

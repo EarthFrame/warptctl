@@ -83,9 +83,6 @@ jobs:
       - name: Rust unit tests
         run: cargo test -p warptctl --verbose
 
-      - name: Python client syntax check
-        run: python3 -m py_compile client/power_client.py
-
       - name: Python fleet aggregator tests
         run: |
           pip install -e "aggregator/[dev]"
